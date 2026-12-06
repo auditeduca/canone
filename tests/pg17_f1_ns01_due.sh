@@ -1376,6 +1376,54 @@ COMMIT;
 SQL
 echo PASS_F1_A_SRS_SEGREGATED_OWNER
 echo PASS_F1_A_ENTITLEMENT_SEGREGATED_OWNER
+# A3: independent exam-start owner, narrowly scoped insert and published form reads.
+pg <<'SQL'
+BEGIN;
+SET LOCAL search_path=pg_catalog;
+CREATE ROLE canone_exam_start_owner_ci NOLOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS NOCREATEROLE NOCREATEDB NOREPLICATION;
+GRANT USAGE ON SCHEMA canone_ops,canone_learning,canone_taxonomy,auth TO canone_exam_start_owner_ci;
+GRANT EXECUTE ON FUNCTION auth.uid() TO canone_exam_start_owner_ci;
+GRANT SELECT(id,exam_track_id) ON canone_learning.exam_form TO canone_exam_start_owner_ci;
+GRANT SELECT(id,exam_edition_id) ON canone_taxonomy.exam_track TO canone_exam_start_owner_ci;
+GRANT SELECT(id,status) ON canone_taxonomy.exam_edition TO canone_exam_start_owner_ci;
+GRANT SELECT(exam_form_id,status) ON canone_learning.answer_key TO canone_exam_start_owner_ci;
+GRANT INSERT(user_id,exam_form_id),SELECT(id,user_id) ON canone_learning.exam_attempt TO canone_exam_start_owner_ci;
+CREATE POLICY f1_start_form ON canone_learning.exam_form FOR SELECT TO canone_exam_start_owner_ci USING((SELECT auth.uid()) IS NOT NULL);
+CREATE POLICY f1_start_track ON canone_taxonomy.exam_track FOR SELECT TO canone_exam_start_owner_ci USING((SELECT auth.uid()) IS NOT NULL);
+CREATE POLICY f1_start_edition ON canone_taxonomy.exam_edition FOR SELECT TO canone_exam_start_owner_ci USING(status='realizada' AND (SELECT auth.uid()) IS NOT NULL);
+CREATE POLICY f1_start_key ON canone_learning.answer_key FOR SELECT TO canone_exam_start_owner_ci USING(status='definitivo' AND (SELECT auth.uid()) IS NOT NULL);
+CREATE POLICY f1_start_attempt_insert ON canone_learning.exam_attempt FOR INSERT TO canone_exam_start_owner_ci WITH CHECK(user_id=(SELECT auth.uid()));
+CREATE POLICY f1_start_attempt_read ON canone_learning.exam_attempt FOR SELECT TO canone_exam_start_owner_ci USING(user_id=(SELECT auth.uid()));
+ALTER FUNCTION canone_ops.exam_start(uuid) OWNER TO canone_exam_start_owner_ci;
+DO $owner$ BEGIN
+ IF NOT EXISTS(SELECT 1 FROM pg_proc p JOIN pg_roles r ON r.oid=p.proowner WHERE p.oid='canone_ops.exam_start(uuid)'::regprocedure AND p.prosecdef AND r.rolname='canone_exam_start_owner_ci' AND NOT(r.rolsuper OR r.rolbypassrls OR r.rolcanlogin OR r.rolinherit OR r.rolcreaterole OR r.rolcreatedb OR r.rolreplication)) THEN RAISE EXCEPTION 'F1_START_OWNER_UNSAFE'; END IF;
+ IF pg_has_role('service_role','canone_exam_start_owner_ci','MEMBER') OR pg_has_role('authenticated','canone_exam_start_owner_ci','MEMBER') OR pg_has_role('anon','canone_exam_start_owner_ci','MEMBER') THEN RAISE EXCEPTION 'F1_START_OWNER_MEMBERSHIP'; END IF;
+ IF has_any_column_privilege('canone_exam_start_owner_ci','canone_learning.answer_key_entry','SELECT') OR has_any_column_privilege('canone_exam_start_owner_ci','canone_learning.exam_attempt','UPDATE') THEN RAISE EXCEPTION 'F1_START_OWNER_EXCESS_GRANT'; END IF;
+END $owner$;
+INSERT INTO auth.users(id) VALUES ('68686868-6868-4686-8686-686868686868');
+-- Resolve a published synthetic form from existing CI fixtures, never invent a real exam.
+SELECT set_config('canone.ci.start_form',COALESCE((SELECT f.id::text FROM canone_learning.exam_form f JOIN canone_taxonomy.exam_track t ON t.id=f.exam_track_id JOIN canone_taxonomy.exam_edition e ON e.id=t.exam_edition_id JOIN canone_learning.answer_key k ON k.exam_form_id=f.id WHERE e.status='realizada' AND k.status='definitivo' ORDER BY f.id LIMIT 1),''),true);
+SET LOCAL ROLE service_role;
+SELECT set_config('request.jwt.claim.sub','68686868-6868-4686-8686-686868686868',true);
+DO $probe$ DECLARE v_form uuid; v_attempt uuid; BEGIN
+ v_form:=NULLIF(current_setting('canone.ci.start_form',true),'')::uuid;
+ IF v_form IS NULL THEN RAISE EXCEPTION 'F1_START_FIXTURE_MISSING'; END IF;
+ v_attempt:=canone_ops.exam_start(v_form);
+ IF v_attempt IS NULL THEN RAISE EXCEPTION 'F1_START_NO_ID'; END IF;
+ PERFORM set_config('canone.ci.start_attempt',v_attempt::text,true);
+ BEGIN PERFORM canone_ops.exam_start('ffffffff-ffff-4fff-8fff-ffffffffffff'); RAISE EXCEPTION 'F1_START_UNKNOWN_FORM_ALLOWED'; EXCEPTION WHEN SQLSTATE '23514' THEN NULL; END;
+END $probe$;
+SELECT set_config('request.jwt.claim.sub','',true);
+DO $probe$ BEGIN
+ BEGIN PERFORM canone_ops.exam_start(current_setting('canone.ci.start_form')::uuid); RAISE EXCEPTION 'F1_START_ANON_ALLOWED'; EXCEPTION WHEN SQLSTATE '42501' THEN NULL; END;
+END $probe$;
+RESET ROLE;
+DO $probe$ BEGIN
+ IF NOT EXISTS(SELECT 1 FROM canone_learning.exam_attempt WHERE id=current_setting('canone.ci.start_attempt')::uuid AND user_id='68686868-6868-4686-8686-686868686868' AND exam_form_id=current_setting('canone.ci.start_form')::uuid) THEN RAISE EXCEPTION 'F1_START_WRONG_OWNER'; END IF;
+END $probe$;
+ROLLBACK;
+SQL
+echo PASS_F1_A_EXAM_START_SEGREGATED_OWNER
 [[ "$(db "SELECT count(*) FROM auth.users WHERE id IN ('66666666-6666-4666-8666-666666666666','77777777-7777-4777-8777-777777777777');")" == 0 ]] ||
  { echo FAIL_TEST_FIXTURE_PERSISTED;exit 1; }
 echo PASS_F1_NS01_SRS_DUE_CANDIDATE two_users=isolated browser=denied entitlement=revoked limit=bounded
