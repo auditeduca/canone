@@ -432,6 +432,77 @@ END $mastery_tests$;
 ROLLBACK;
 SQL
 echo PASS_F1_BATCH_GRADE_AND_MASTERY
+# F1-E2b: deterministic single-item replay from immutable srs-v1 history.
+# No remote DB, no runtime grants, no migration. All fixtures and DDL rolled back.
+pg <<'SQL'
+BEGIN;
+SET LOCAL search_path=pg_catalog;
+CREATE FUNCTION canone_learning.rebuild_item_state_ci(p_user uuid,p_item uuid) RETURNS integer
+LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog AS $rebuild$
+DECLARE e record; g canone_learning.review_grade; st text:='nova';
+ stability numeric(8,3):=0; difficulty_v numeric(5,2):=5;
+ interval_v integer; due_v timestamptz; repetitions_v integer:=0;
+ lapses_v integer:=0; fragile_v integer:=0; n integer:=0;
+ reviewed_v timestamptz; grade_v canone_learning.review_grade;
+BEGIN
+ IF p_user IS NULL OR p_item IS NULL THEN RAISE EXCEPTION 'F1_REBUILD_IDENTITY_REQUIRED' USING ERRCODE='22023'; END IF;
+ -- Serialize rebuilds of this pair; writer coordination remains a separate gate.
+ PERFORM pg_advisory_xact_lock(hashtextextended(p_user::text||':'||p_item::text,0));
+ FOR e IN SELECT * FROM canone_learning.review_event
+ WHERE user_id=p_user AND item_id=p_item ORDER BY reviewed_at,id LOOP
+  IF e.algorithm_version IS DISTINCT FROM 'srs-v1' THEN
+   RAISE EXCEPTION 'F1_UNSUPPORTED_REPLAY_VERSION' USING ERRCODE='22023';
+  END IF;
+  g:=CASE WHEN e.basis='sistema' THEN CASE WHEN e.correct THEN 'facil'::canone_learning.review_grade ELSE 'errei'::canone_learning.review_grade END ELSE e.grade END;
+  n:=n+1; reviewed_v:=e.reviewed_at; grade_v:=g;
+  IF g='naosei' THEN st:='nova'; due_v:=NULL; fragile_v:=0; CONTINUE; END IF;
+  IF g='facil' THEN
+   stability:=least(stability*2.4+1.5,365); difficulty_v:=greatest(1,difficulty_v-0.35);
+   interval_v:=greatest(1,round(stability)::integer); fragile_v:=0;
+  ELSIF g='esforco' THEN
+   stability:=least(stability*1.05+0.4,14); difficulty_v:=least(10,greatest(1,difficulty_v+0.20));
+   interval_v:=1; fragile_v:=fragile_v+1;
+  ELSE
+   stability:=greatest(0.4,stability*0.35); difficulty_v:=least(10,difficulty_v+0.85);
+   interval_v:=0; lapses_v:=lapses_v+1; fragile_v:=0;
+  END IF;
+  st:=CASE WHEN g='errei' THEN 'reaprendendo' WHEN st='nova' THEN 'aprendendo' ELSE 'revisao' END;
+  due_v:=reviewed_v+make_interval(days=>interval_v); repetitions_v:=repetitions_v+1;
+ END LOOP;
+ IF n=0 THEN RETURN 0; END IF;
+ INSERT INTO canone_learning.user_item_state(user_id,item_id,state,stability_days,difficulty,due_at,last_review_at,last_grade,last_interval_days,repetitions,lapses,fragile_streak,algorithm_version)
+ VALUES(p_user,p_item,st,stability,difficulty_v,due_v,reviewed_v,grade_v,interval_v,repetitions_v,lapses_v,fragile_v,'srs-v1')
+ ON CONFLICT(user_id,item_id) DO UPDATE SET state=excluded.state,stability_days=excluded.stability_days,difficulty=excluded.difficulty,due_at=excluded.due_at,last_review_at=excluded.last_review_at,last_grade=excluded.last_grade,last_interval_days=excluded.last_interval_days,repetitions=excluded.repetitions,lapses=excluded.lapses,fragile_streak=excluded.fragile_streak,algorithm_version=excluded.algorithm_version;
+ RETURN n;
+END $rebuild$;
+REVOKE ALL ON FUNCTION canone_learning.rebuild_item_state_ci(uuid,uuid) FROM PUBLIC,anon,authenticated,service_role;
+INSERT INTO auth.users(id) VALUES ('b1111111-1111-4111-8111-111111111111'),('b2222222-2222-4222-8222-222222222222');
+INSERT INTO canone_learning.review_event(user_id,item_id,grade,basis,correct,reviewed_at,algorithm_version) VALUES
+ ('b1111111-1111-4111-8111-111111111111','00000000-0000-4000-8000-000000000011','facil','sistema',true,'2026-01-01 12:00:00+00','srs-v1'),
+ ('b1111111-1111-4111-8111-111111111111','00000000-0000-4000-8000-000000000011','errei','sistema',false,'2026-01-03 12:00:00+00','srs-v1'),
+ ('b2222222-2222-4222-8222-222222222222','00000000-0000-4000-8000-000000000011','facil','sistema',true,'2026-01-04 12:00:00+00','srs-v1');
+DO $replay$
+DECLARE before_state jsonb; after_state jsonb;
+BEGIN
+ IF canone_learning.rebuild_item_state_ci('b1111111-1111-4111-8111-111111111111','00000000-0000-4000-8000-000000000011')<>2 THEN RAISE EXCEPTION 'F1_REPLAY_COUNT'; END IF;
+ SELECT to_jsonb(s)-'updated_at'-'created_at' INTO before_state FROM canone_learning.user_item_state s WHERE user_id='b1111111-1111-4111-8111-111111111111' AND item_id='00000000-0000-4000-8000-000000000011';
+ IF NOT EXISTS(SELECT 1 FROM canone_learning.user_item_state WHERE user_id='b1111111-1111-4111-8111-111111111111' AND repetitions=2 AND lapses=1 AND due_at='2026-01-03 12:00:00+00'::timestamptz AND state='reaprendendo') THEN RAISE EXCEPTION 'F1_REPLAY_TIMESTAMP_OR_COUNTER'; END IF;
+ PERFORM canone_learning.rebuild_item_state_ci('b1111111-1111-4111-8111-111111111111','00000000-0000-4000-8000-000000000011');
+ SELECT to_jsonb(s)-'updated_at'-'created_at' INTO after_state FROM canone_learning.user_item_state s WHERE user_id='b1111111-1111-4111-8111-111111111111' AND item_id='00000000-0000-4000-8000-000000000011';
+ IF before_state IS DISTINCT FROM after_state THEN RAISE EXCEPTION 'F1_REPLAY_NOT_IDEMPOTENT'; END IF;
+ IF EXISTS(SELECT 1 FROM canone_learning.user_item_state WHERE user_id='b2222222-2222-4222-8222-222222222222') THEN RAISE EXCEPTION 'F1_REPLAY_CROSS_USER'; END IF;
+ IF (SELECT count(*) FROM canone_learning.review_event WHERE user_id='b1111111-1111-4111-8111-111111111111')<>2 THEN RAISE EXCEPTION 'F1_REPLAY_LOG_MUTATED'; END IF;
+ INSERT INTO canone_learning.review_event(user_id,item_id,grade,basis,correct,algorithm_version) VALUES ('b1111111-1111-4111-8111-111111111111','00000000-0000-4000-8000-000000000011','facil','sistema',true,'unsupported-ci');
+ BEGIN
+ PERFORM canone_learning.rebuild_item_state_ci('b1111111-1111-4111-8111-111111111111','00000000-0000-4000-8000-000000000011');
+ RAISE EXCEPTION 'F1_UNKNOWN_VERSION_ACCEPTED';
+ EXCEPTION WHEN SQLSTATE '22023' THEN NULL; END;
+ SELECT to_jsonb(s)-'updated_at'-'created_at' INTO after_state FROM canone_learning.user_item_state s WHERE user_id='b1111111-1111-4111-8111-111111111111' AND item_id='00000000-0000-4000-8000-000000000011';
+ IF before_state IS DISTINCT FROM after_state THEN RAISE EXCEPTION 'F1_REPLAY_FAILURE_CHANGED_STATE'; END IF;
+END $replay$;
+ROLLBACK;
+SQL
+echo PASS_F1_BATCH_DETERMINISTIC_ITEM_REPLAY
 for role in authenticated anon;do
  if db "SET ROLE $role; SELECT * FROM canone_ops.srs_due_private_ci();" >/tmp/canone-f1-ns01-denial 2>&1;then
   echo "FAIL_BROWSER_SQL_EXECUTE_EXPOSED_$role";exit 1
