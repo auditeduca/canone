@@ -2318,7 +2318,7 @@
       "id": "F1_DEFINER_OWNER",
       "observed_count": 7,
       "ci_url": "https://github.com/auditeduca/canone/actions/runs/47603565828",
-      "status": "HOLD",
+      "status": "HOLD_INDEPENDENT_REVIEW",
       "signatures": [
         "canone_ops.can_use_feature(uuid,text)",
         "canone_ops.exam_answer(uuid,integer,text)",
@@ -2328,7 +2328,24 @@
         "canone_ops.exam_to_srs(uuid,integer)",
         "canone_ops.srs_due_private_ci(uuid,integer)"
       ],
-      "required": "Least privilege owner with explicit per-relation policies and positive/negative tests under FORCE RLS."
+      "required": "Least privilege owner with explicit per-relation policies and positive/negative tests under FORCE RLS.",
+      "experimental_resolution": {
+        "status": "PASS",
+        "commit": "89da77f8face406fed1ff2996527c0778bef2d51",
+        "ci_url": "https://github.com/auditeduca/canone/actions/runs/47610499449",
+        "marker": "PASS_F1_A10_RUNTIME_OWNER_AUDIT roles=7 policies=36 rollback=clean",
+        "candidate": "staging/supabase/runtime/011_segregated_runtime_owners.candidate.sql.txt",
+        "candidate_git_blob": "d1233cdfca7c401030acf6ad2a0a7ebb47a07be6",
+        "owners_verified": 7,
+        "policies_verified": 36,
+        "force_rls_tables_verified": 16,
+        "privileged_owners_in_test": 0,
+        "limitations": [
+          "Ephemeral PostgreSQL 17 only; transaction rolled back, baseline owners unchanged.",
+          "Independent review, permanent target integration and production authorization remain open.",
+          "No formal closure of historical declarations or remote deployment."
+        ]
+      }
     }
   ]
 }
