@@ -177,6 +177,58 @@ END $admin$;
 ROLLBACK;
 SQL
 echo PASS_F1_ADMIN_OVERVIEW_MINIMAL_CANDIDATE
+# F1 batch: structural replacements for legacy option uniqueness and support expiry.
+# All DDL and synthetic rows are rolled back; no production migration.
+pg <<'SQL'
+BEGIN;
+SET LOCAL search_path=pg_catalog;
+-- A partial unique index is concurrency-safe, unlike legacy count-before-write.
+CREATE UNIQUE INDEX f1_ci_single_correct_option
+ ON canone_learning.item_option(item_id) WHERE is_correct;
+INSERT INTO canone_learning.item_option(item_id,ordinal,body,is_correct,ordinal_pos)
+VALUES ('00000000-0000-4000-8000-000000000013','A','Synthetic A',true,1),
+ ('00000000-0000-4000-8000-000000000013','B','Synthetic B',false,2);
+DO $option$
+BEGIN
+ BEGIN
+  INSERT INTO canone_learning.item_option(item_id,ordinal,body,is_correct,ordinal_pos)
+  VALUES ('00000000-0000-4000-8000-000000000013','C','Synthetic C',true,3);
+  RAISE EXCEPTION 'F1_SECOND_CORRECT_INSERT_ALLOWED';
+ EXCEPTION WHEN unique_violation THEN NULL;
+ END;
+ BEGIN
+  UPDATE canone_learning.item_option SET is_correct=true
+   WHERE item_id='00000000-0000-4000-8000-000000000013' AND ordinal='B';
+  RAISE EXCEPTION 'F1_SECOND_CORRECT_UPDATE_ALLOWED';
+ EXCEPTION WHEN unique_violation THEN NULL;
+ END;
+END $option$;
+-- Expiry is a query-time condition; cleanup is explicit and idempotent.
+CREATE FUNCTION canone_admin.purge_expired_grants_ci() RETURNS integer
+LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog AS $purge$
+DECLARE n integer;
+BEGIN
+ UPDATE canone_admin.support_access_grant
+ SET revoked_at=now(),revoke_reason='expired'
+ WHERE revoked_at IS NULL AND expires_at<=now();
+ GET DIAGNOSTICS n=ROW_COUNT;
+ RETURN n;
+END $purge$;
+REVOKE ALL ON FUNCTION canone_admin.purge_expired_grants_ci() FROM PUBLIC,anon,authenticated,service_role;
+INSERT INTO auth.users(id) VALUES ('88888888-8888-4888-8888-888888888888'),('99999999-9999-4999-8999-999999999999');
+INSERT INTO canone_admin.support_access_grant(staff_user_id,subject_user_id,reason,granted_at,expires_at)
+VALUES ('88888888-8888-4888-8888-888888888888','99999999-9999-4999-8999-999999999999','Synthetic test expiry',now()-interval '2 hours',now()-interval '1 hour'),
+ ('88888888-8888-4888-8888-888888888888','99999999-9999-4999-8999-999999999999','Synthetic active grant',now(),now()+interval '1 hour');
+DO $expiry$
+BEGIN
+ IF canone_admin.purge_expired_grants_ci()<>1 THEN RAISE EXCEPTION 'F1_EXPIRY_COUNT'; END IF;
+ IF canone_admin.purge_expired_grants_ci()<>0 THEN RAISE EXCEPTION 'F1_EXPIRY_NOT_IDEMPOTENT'; END IF;
+ IF NOT EXISTS (SELECT 1 FROM canone_admin.support_access_grant WHERE staff_user_id='88888888-8888-4888-8888-888888888888' AND revoked_at IS NULL AND expires_at>now()) THEN RAISE EXCEPTION 'F1_ACTIVE_GRANT_LOST'; END IF;
+ IF EXISTS (SELECT 1 FROM canone_admin.support_access_grant WHERE staff_user_id='88888888-8888-4888-8888-888888888888' AND revoked_at IS NULL AND expires_at<=now()) THEN RAISE EXCEPTION 'F1_EXPIRED_GRANT_NOT_REVOKED'; END IF;
+END $expiry$;
+ROLLBACK;
+SQL
+echo PASS_F1_BATCH_OPTION_UNIQUENESS_AND_SUPPORT_EXPIRY
 for role in authenticated anon;do
  if db "SET ROLE $role; SELECT * FROM canone_ops.srs_due_private_ci();" >/tmp/canone-f1-ns01-denial 2>&1;then
   echo "FAIL_BROWSER_SQL_EXECUTE_EXPOSED_$role";exit 1
