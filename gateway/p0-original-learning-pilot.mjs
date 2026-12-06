@@ -3,6 +3,7 @@ import {randomUUID} from 'node:crypto';
 export function createLearningPilot({bank,clock=()=>Date.now(),syntheticOnly=false}){
  if(syntheticOnly!==true||bank?.scope!=='synthetic_ci'||bank?.publication!=='NO_GO'||bank.questoes?.length!==20)throw Error('REFUSE_NON_SYNTHETIC');
  const questions=structuredClone(bank.questoes), attempts=new Map(), reviews=new Map(), editorial=new Map();
+ const duels=new Map();
  const users=new Set(['student-a','student-b']), admins=new Set(['editor-a']);
  const err=code=>{throw Error(code)};
  const student=u=>{if(!users.has(u))err('FORBIDDEN')};
@@ -21,6 +22,20 @@ export function createLearningPilot({bank,clock=()=>Date.now(),syntheticOnly=fal
   due(u){student(u);return [...reviews.values()].filter(x=>x.user===u&&x.dueAt<=clock()).map(({user,...x})=>({...x}))},
   progress(u){student(u);const a=[...attempts.values()].filter(x=>x.user===u&&x.closed);return {attempts:a.length,answered:a.length*questions.length,correct:a.reduce((s,x)=>s+result(x).correct,0),reviews:[...reviews.values()].filter(x=>x.user===u).length}},
   plan(u){student(u);const counts=new Map();for(const a of attempts.values())if(a.user===u&&a.closed)for(const x of questions)if(a.answers.get(x.numero)!==x.gabarito)counts.set(x.objective_id,(counts.get(x.objective_id)||0)+1);return [...counts].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).map(([objectiveId,misses])=>({objectiveId,misses,action:'REVISAR_E_PRATICAR'}))},
+  flashcards(u){student(u);return [...reviews.values()].filter(x=>x.user===u&&x.dueAt<=clock()).map(x=>({reviewId:x.id,ordinal:x.ordinal,front:q(x.ordinal).enunciado,choices:{...q(x.ordinal).alternativas}}))},
+  adaptive(u){student(u);const misses=new Map();for(const a of attempts.values())if(a.user===u&&a.closed)for(const x of questions)if(a.answers.get(x.numero)!==x.gabarito)misses.set(x.objective_id,(misses.get(x.objective_id)||0)+1);
+   return [...questions].sort((a,b)=>(misses.get(b.objective_id)||0)-(misses.get(a.objective_id)||0)||a.numero-b.numero).slice(0,5).map(publicQuestion)},
+  duel(u,input={}){student(u);const action=input?.action??'create';
+   if(action==='create'){const id=randomUUID();duels.set(id,{members:[u],answers:new Map(),closed:false});return {id,questions:questions.slice(0,5).map(publicQuestion)}}
+   const d=duels.get(input.id);if(!d)err('OBJECT_NOT_FOUND');
+   if(action==='join'){if(d.closed||d.members.includes(u)||d.members.length!==1)err('DUEL_JOIN_DENIED');d.members.push(u);return {id:input.id,questions:questions.slice(0,5).map(publicQuestion)}}
+   if(!d.members.includes(u))err('OBJECT_NOT_FOUND');
+   if(action==='answer'){if(d.closed||d.members.length!==2)err('DUEL_NOT_ACTIVE');if(!Number.isInteger(input.ordinal)||input.ordinal<1||input.ordinal>5||!Object.hasOwn(q(input.ordinal).alternativas,input.option))err('INVALID_OPTION');
+    if(!d.answers.has(u))d.answers.set(u,new Map());const own=d.answers.get(u);if(own.has(input.ordinal))err('DUEL_ANSWER_LOCKED');own.set(input.ordinal,input.option);
+    d.closed=d.members.every(m=>d.answers.get(m)?.size===5);return {accepted:true,closed:d.closed}}
+   if(action==='result'){if(!d.closed)err('DUEL_NOT_FINISHED');return {scores:d.members.map(m=>({self:m===u,correct:[...d.answers.get(m)].filter(([n,o])=>q(n).gabarito===o).length}))}}
+   err('INVALID_DUEL_ACTION');
+  },
   library(u){student(u);return [{id:'equacao-patrimonial',title:'Equação patrimonial',summary:'Ativo = passivo + patrimônio líquido.',status:'HOLD_EXPERT'},{id:'resultado',title:'Resultado do período',summary:'Em um exercício simplificado, receitas menos despesas determinam o resultado.',status:'HOLD_EXPERT'},{id:'depreciacao-linear',title:'Depreciação linear',summary:'Base depreciável dividida pela vida útil estimada.',status:'HOLD_EXPERT'}]},
   editorialQueue(u){editor(u);return questions.map(x=>({id:x.id,objectiveId:x.objective_id,state:editorial.get(x.id)?.state??'HOLD_EXPERT'}))},
   editorialNote(u,id,note){editor(u);if(!questions.some(x=>x.id===id)||typeof note!=='string'||!note.trim()||note.length>1000)err('INVALID_NOTE');editorial.set(id,{state:'HOLD_EXPERT',note:note.trim()});return {state:'HOLD_EXPERT'}},

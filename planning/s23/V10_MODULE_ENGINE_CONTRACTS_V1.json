@@ -16,8 +16,8 @@
       "id": "flashcards",
       "ordinal": 2,
       "engine": "srs",
-      "operation": null,
-      "state": "HOLD_IMPLEMENTATION",
+      "operation": "flashcards",
+      "state": "PILOT_ADAPTER",
       "publication": "NO_GO"
     },
     {
@@ -136,16 +136,16 @@
       "id": "duelo",
       "ordinal": 17,
       "engine": "exam",
-      "operation": null,
-      "state": "HOLD_IMPLEMENTATION",
+      "operation": "duel",
+      "state": "PILOT_ADAPTER",
       "publication": "NO_GO"
     },
     {
       "id": "simulado-adaptativo",
       "ordinal": 18,
       "engine": "exam",
-      "operation": null,
-      "state": "HOLD_IMPLEMENTATION",
+      "operation": "adaptive",
+      "state": "PILOT_ADAPTER",
       "publication": "NO_GO"
     },
     {

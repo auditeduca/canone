@@ -18,8 +18,8 @@ export function ledger(entries){
  }
  const trial=Object.entries(totals).map(([account,v])=>({account,...v,balance:v.debit-v.credit}));
  const sum=kind=>trial.filter(x=>chart[x.account]===kind).reduce((s,x)=>s+x.balance,0);
- const revenue=-sum('revenue'),expenses=sum('expense'),profit=revenue-expenses;
- const assets=sum('asset'),liabilities=-sum('liability'),equity=-sum('equity')+profit;
+ const revenue=0-sum('revenue'),expenses=sum('expense'),profit=revenue-expenses;
+ const assets=sum('asset'),liabilities=0-sum('liability'),equity=0-sum('equity')+profit;
  if(assets!==liabilities+equity)fail('UNBALANCED');
  return {trial,dre:{revenue,expenses,profit},balance:{assets,liabilities,equity},unit:'BRL_CENTS'};
 }
