@@ -112,6 +112,38 @@ BEGIN
 END $views$;
 SQL
 echo PASS_F1_VIEW_AND_PRIVATE_TABLE_ACL
+# F1 candidate replacement for subscriber.v_my_due: service-only invoker view.
+# The legacy view exposed the old due_items contract; this deliberately uses
+# the bounded, entitlement-gated successor. No browser grants or migration.
+pg <<'SQL'
+BEGIN;
+CREATE VIEW canone_subscriber.v_my_due_ci WITH (security_invoker=true) AS
+ SELECT * FROM canone_ops.srs_due_private_ci(NULL::uuid,50);
+REVOKE ALL ON canone_subscriber.v_my_due_ci FROM PUBLIC,anon,authenticated;
+GRANT USAGE ON SCHEMA canone_subscriber TO service_role;
+GRANT SELECT ON canone_subscriber.v_my_due_ci TO service_role;
+DO $acl$
+BEGIN
+ IF pg_catalog.has_any_column_privilege('anon','canone_subscriber.v_my_due_ci','SELECT')
+ OR pg_catalog.has_any_column_privilege('authenticated','canone_subscriber.v_my_due_ci','SELECT')
+ OR NOT pg_catalog.has_table_privilege('service_role','canone_subscriber.v_my_due_ci','SELECT') THEN
+  RAISE EXCEPTION 'F1_DUE_VIEW_ACL';
+ END IF;
+END $acl$;
+SET LOCAL ROLE service_role;
+SELECT pg_catalog.set_config('request.jwt.claim.sub','',true);
+DO $negative$
+BEGIN
+ BEGIN
+  PERFORM * FROM canone_subscriber.v_my_due_ci;
+  RAISE EXCEPTION 'F1_DUE_VIEW_MISSING_IDENTITY_ALLOWED';
+ EXCEPTION WHEN SQLSTATE '42501' THEN NULL;
+ END;
+END $negative$;
+RESET ROLE;
+ROLLBACK;
+SQL
+echo PASS_F1_DUE_VIEW_CANDIDATE_NEGATIVE
 for role in authenticated anon;do
  if db "SET ROLE $role; SELECT * FROM canone_ops.srs_due_private_ci();" >/tmp/canone-f1-ns01-denial 2>&1;then
   echo "FAIL_BROWSER_SQL_EXECUTE_EXPOSED_$role";exit 1
