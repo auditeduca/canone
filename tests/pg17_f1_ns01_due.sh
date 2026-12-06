@@ -1117,6 +1117,94 @@ UPDATE canone_editorial.content_item SET state='publicado' WHERE id='fe333333-33
 ROLLBACK;
 SQL
 echo PASS_F1_MACRO_EDITORIAL_CURRENT_VERSION_PROJECTION
+# Unified A2/A3/B1/B2/C/D. All database changes are disposable.
+pg <<'SQL'
+BEGIN;
+SET LOCAL search_path=pg_catalog;
+-- A2: private projection for non-sealed synthetic forms, never client callable.
+CREATE FUNCTION canone_learning.apply_answer_key_ci(p_form uuid,p_position integer) RETURNS void
+LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog AS $apply$
+DECLARE item_v uuid; letter_v text; annulled_v boolean; state_v text;
+BEGIN
+ SELECT f.item_id,c.state INTO STRICT item_v,state_v FROM canone_learning.exam_form_item f JOIN canone_learning.item i ON i.id=f.item_id JOIN canone_editorial.content_item c ON c.id=i.content_item_id WHERE f.exam_form_id=p_form AND f.ordinal=p_position;
+ PERFORM pg_advisory_xact_lock(hashtextextended(item_v::text,0));
+ IF EXISTS(SELECT 1 FROM canone_learning.exam_form_item WHERE item_id=item_v AND exam_form_id<>p_form) THEN RAISE EXCEPTION 'F1_SHARED_ITEM_HOLD' USING ERRCODE='23514'; END IF;
+ SELECT e.correct_option,e.is_annulled INTO letter_v,annulled_v FROM canone_learning.answer_key_entry e WHERE e.ordinal=p_position AND e.answer_key_id=(SELECT id FROM canone_learning.answer_key WHERE exam_form_id=p_form ORDER BY (status='definitivo') DESC,created_at DESC,id LIMIT 1);
+ IF NOT FOUND THEN RAISE EXCEPTION 'F1_KEY_ENTRY_MISSING' USING ERRCODE='23514'; END IF;
+ IF annulled_v AND state_v='publicado' THEN RAISE EXCEPTION 'F1_PUBLISHED_ANNULMENT_HOLD' USING ERRCODE='23514'; END IF;
+ IF NOT annulled_v AND NOT EXISTS(SELECT 1 FROM canone_learning.item_option WHERE item_id=item_v AND ordinal=letter_v) THEN RAISE EXCEPTION 'F1_KEY_OPTION_MISSING' USING ERRCODE='23514'; END IF;
+ UPDATE canone_learning.item_option SET is_correct=false WHERE item_id=item_v AND is_correct;
+ IF NOT annulled_v THEN UPDATE canone_learning.item_option SET is_correct=true WHERE item_id=item_v AND ordinal=letter_v; END IF;
+END $apply$;
+CREATE FUNCTION canone_learning.project_answer_key_entry_ci() RETURNS trigger
+LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog AS $project$
+BEGIN
+ PERFORM canone_learning.apply_answer_key_ci((SELECT exam_form_id FROM canone_learning.answer_key WHERE id=NEW.answer_key_id),NEW.ordinal);
+ RETURN NEW;
+END $project$;
+REVOKE ALL ON FUNCTION canone_learning.apply_answer_key_ci(uuid,integer),canone_learning.project_answer_key_entry_ci() FROM PUBLIC,anon,authenticated,service_role;
+CREATE TRIGGER f1_ci_project_key_entry AFTER INSERT OR UPDATE ON canone_learning.answer_key_entry FOR EACH ROW EXECUTE FUNCTION canone_learning.project_answer_key_entry_ci();
+-- A3: bounded validation of incoming synthetic corpus; no licensed source ingestion.
+CREATE FUNCTION canone_ops.validate_corpus_form_ci(p jsonb) RETURNS integer
+LANGUAGE plpgsql IMMUTABLE SECURITY INVOKER SET search_path=pg_catalog AS $corpus$
+DECLARE n integer; v jsonb;
+BEGIN
+ IF jsonb_typeof(p) IS DISTINCT FROM 'object' OR COALESCE(p->>'id','')='' OR COALESCE(p->>'tipo_prova','') !~ '^T[0-9]{2}$' OR jsonb_typeof(p->'questoes') IS DISTINCT FROM 'array' THEN RAISE EXCEPTION 'F1_CORPUS_SHAPE' USING ERRCODE='22023'; END IF;
+ n:=jsonb_array_length(p->'questoes');
+ IF n NOT BETWEEN 1 AND 100 THEN RAISE EXCEPTION 'F1_CORPUS_COUNT' USING ERRCODE='22023'; END IF;
+ FOR v IN SELECT value FROM jsonb_array_elements(p->'questoes') LOOP
+ IF jsonb_typeof(v) IS DISTINCT FROM 'object' OR COALESCE(v->>'ordinal','') !~ '^[1-9][0-9]{0,2}$' THEN RAISE EXCEPTION 'F1_CORPUS_ORDINAL' USING ERRCODE='22023'; END IF;
+ END LOOP;
+ IF (SELECT count(DISTINCT (value->>'ordinal')::int) FROM jsonb_array_elements(p->'questoes'))<>n OR EXISTS(SELECT 1 FROM jsonb_array_elements(p->'questoes') WHERE (value->>'ordinal')::int>n) THEN RAISE EXCEPTION 'F1_CORPUS_SEQUENCE' USING ERRCODE='22023'; END IF;
+ RETURN n;
+END $corpus$;
+REVOKE ALL ON FUNCTION canone_ops.validate_corpus_form_ci(jsonb) FROM PUBLIC,anon,authenticated,service_role;
+DO $corpus_test$ BEGIN
+ IF canone_ops.validate_corpus_form_ci('{"id":"synthetic","tipo_prova":"T01","questoes":[{"ordinal":1},{"ordinal":2}]}')<>2 THEN RAISE EXCEPTION 'F1_CORPUS_POSITIVE'; END IF;
+ BEGIN PERFORM canone_ops.validate_corpus_form_ci('{"id":"synthetic","tipo_prova":"T01","questoes":[{"ordinal":1},{"ordinal":1}]}'); RAISE EXCEPTION 'F1_DUPLICATE_CORPUS_ACCEPTED'; EXCEPTION WHEN invalid_parameter_value THEN IF SQLERRM<>'F1_CORPUS_SEQUENCE' THEN RAISE; END IF; END;
+END $corpus_test$;
+INSERT INTO canone_taxonomy.exam_edition(id,code,label,edition_number,year,application_date,question_count,passing_score,status) VALUES('ac111111-1111-4111-8111-111111111111','f1-unified-ci','Synthetic edition',1,2026,'2026-01-01',1,1,'realizada');
+INSERT INTO canone_taxonomy.exam_track(id,exam_edition_id,track_code,label,question_count,passing_score) VALUES('ac222222-2222-4222-8222-222222222222','ac111111-1111-4111-8111-111111111111','suficiencia','Synthetic track',1,1);
+INSERT INTO canone_editorial.source(id,key,kind,title) VALUES('ac333333-3333-4333-8333-333333333333','f1-unified-ci','interno','Synthetic evidence');
+INSERT INTO canone_learning.exam_form(id,exam_track_id,form_code,form_label) VALUES('ac444444-4444-4444-8444-444444444444','ac222222-2222-4222-8222-222222222222','T01','Synthetic form');
+INSERT INTO canone_learning.item_option(item_id,ordinal,body,is_correct,ordinal_pos) VALUES('00000000-0000-4000-8000-000000000013','A','Synthetic A',true,1),('00000000-0000-4000-8000-000000000013','B','Synthetic B',false,2);
+INSERT INTO canone_learning.exam_form_item(exam_form_id,ordinal,item_id) VALUES('ac444444-4444-4444-8444-444444444444',1,'00000000-0000-4000-8000-000000000013');
+INSERT INTO canone_learning.answer_key(id,exam_form_id,status,source_id) VALUES('ac555555-5555-4555-8555-555555555555','ac444444-4444-4444-8444-444444444444','preliminar','ac333333-3333-4333-8333-333333333333');
+INSERT INTO canone_learning.answer_key_entry(answer_key_id,ordinal,correct_option,is_annulled) VALUES('ac555555-5555-4555-8555-555555555555',1,'B',false);
+DO $projection_test$ BEGIN
+ IF (SELECT count(*) FROM canone_learning.item_option WHERE item_id='00000000-0000-4000-8000-000000000013' AND is_correct AND ordinal='B')<>1 OR (SELECT count(*) FROM canone_learning.item_option WHERE item_id='00000000-0000-4000-8000-000000000013' AND is_correct)<>1 THEN RAISE EXCEPTION 'F1_KEY_PROJECTION_FAILED'; END IF;
+END $projection_test$;
+-- B1: catalog report rather than pretending a privileged test owner is production-safe.
+CREATE FUNCTION canone_ops.system_reach_ci() RETURNS TABLE(signature text,owner_name text,owner_super boolean,owner_bypass boolean)
+LANGUAGE sql STABLE SECURITY INVOKER SET search_path=pg_catalog AS $reach$
+ SELECT p.oid::regprocedure::text,r.rolname::text,r.rolsuper,r.rolbypassrls FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace JOIN pg_roles r ON r.oid=p.proowner WHERE p.prosecdef AND n.nspname LIKE 'canone!_%' ESCAPE '!'
+$reach$;
+CREATE FUNCTION canone_ops.schema_usage_ci(p_role text) RETURNS TABLE(schema_name text,has_usage boolean)
+LANGUAGE sql STABLE SECURITY INVOKER SET search_path=pg_catalog AS $usage$
+ SELECT nspname::text,has_schema_privilege(p_role,oid,'USAGE') FROM pg_namespace WHERE nspname LIKE 'canone!_%' ESCAPE '!'
+$usage$;
+REVOKE ALL ON FUNCTION canone_ops.system_reach_ci(),canone_ops.schema_usage_ci(text) FROM PUBLIC,anon,authenticated,service_role;
+DO $privileges$ DECLARE n integer;
+BEGIN
+ SELECT count(*) INTO n FROM canone_ops.system_reach_ci();
+ IF n=0 THEN RAISE EXCEPTION 'F1_SYSTEM_REACH_EMPTY'; END IF;
+ IF NOT EXISTS(SELECT 1 FROM canone_ops.schema_usage_ci('authenticated') WHERE schema_name='canone_identity' AND has_usage) THEN RAISE EXCEPTION 'F1_IDENTITY_USAGE_MISSING'; END IF;
+ RAISE NOTICE 'F1_DEFINER_OWNERS_REQUIRING_REVIEW %',(SELECT count(*) FROM canone_ops.system_reach_ci() WHERE owner_super OR owner_bypass);
+END $privileges$;
+-- B2: direct account and admin-wide writes remain denied; positive admin API is separate.
+DO $rls_remaining$
+DECLARE r text; t text;
+BEGIN
+ FOREACH r IN ARRAY ARRAY['anon','authenticated'] LOOP
+ FOREACH t IN ARRAY ARRAY['canone_identity.private_profile','canone_taxonomy.subtopic','canone_learning.mastery','canone_commerce.subscription','canone_learning.review_event'] LOOP
+ IF has_any_column_privilege(r,t,'UPDATE,INSERT,REFERENCES') OR has_table_privilege(r,t,'DELETE,TRUNCATE,TRIGGER') THEN RAISE EXCEPTION 'F1_ADMIN_WIDE_WRITE % %',r,t; END IF;
+ END LOOP;
+ END LOOP;
+END $rls_remaining$;
+-- C: full rollback, D: no closure without independent evidence.
+ROLLBACK;
+SQL
+echo PASS_F1_UNIFIED_PROJECTION_CORPUS_PREFLIGHT_PRIVILEGES
 # Macro C/D: automated inventory reconciliation integrity, fail closed on unsupported closure.
 python3 - <<'PY'
 import json, re
