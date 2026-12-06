@@ -1644,142 +1644,16 @@ ROLLBACK;
 SQL
 echo PASS_F1_A_EXAM_SRS_SEGREGATED_OWNER
 # A8: simultaneous least-privilege owners, one atomic rollback boundary.
-pg <<'SQL'
+{
+cat <<'SQL'
 BEGIN;
 SET LOCAL search_path=pg_catalog;
 DO $guard$ BEGIN
  IF current_database()<>'canone_alpha7_ci' OR to_regclass('canone_control.migration_catalog') IS NOT NULL THEN RAISE EXCEPTION 'REFUSE_NON_EPHEMERAL_CANONE_ENV'; END IF;
 END $guard$;
-CREATE ROLE canone_srs_owner_ci NOLOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS NOCREATEROLE NOCREATEDB NOREPLICATION;
-CREATE ROLE canone_entitlement_owner_ci NOLOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS NOCREATEROLE NOCREATEDB NOREPLICATION;
-GRANT USAGE ON SCHEMA canone_ops,canone_commerce,auth TO canone_entitlement_owner_ci;
-GRANT EXECUTE ON FUNCTION auth.uid() TO canone_entitlement_owner_ci;
-GRANT SELECT(user_id,feature_key,source,revoked_at,expires_at) ON canone_commerce.entitlement TO canone_entitlement_owner_ci;
-GRANT SELECT(user_id,plan_id,status,current_period_start,current_period_end,trial_ends_at) ON canone_commerce.subscription TO canone_entitlement_owner_ci;
-GRANT SELECT(id,is_active) ON canone_commerce.plan TO canone_entitlement_owner_ci;
-GRANT SELECT(plan_id,feature_key,enabled) ON canone_commerce.plan_feature TO canone_entitlement_owner_ci;
-CREATE POLICY f1_ent_owner ON canone_commerce.entitlement FOR SELECT TO canone_entitlement_owner_ci USING(user_id=(SELECT auth.uid()));
-CREATE POLICY f1_sub_owner ON canone_commerce.subscription FOR SELECT TO canone_entitlement_owner_ci USING(user_id=(SELECT auth.uid()));
-CREATE POLICY f1_plan_owner ON canone_commerce.plan FOR SELECT TO canone_entitlement_owner_ci USING(EXISTS(SELECT 1 FROM canone_commerce.subscription s WHERE s.plan_id=plan.id AND s.user_id=(SELECT auth.uid())));
-CREATE POLICY f1_feature_owner ON canone_commerce.plan_feature FOR SELECT TO canone_entitlement_owner_ci USING(EXISTS(SELECT 1 FROM canone_commerce.subscription s WHERE s.plan_id=plan_feature.plan_id AND s.user_id=(SELECT auth.uid())));
-ALTER FUNCTION canone_ops.can_use_feature(uuid,text) OWNER TO canone_entitlement_owner_ci;
-DO $ent_owner$ BEGIN
- IF NOT EXISTS(SELECT 1 FROM pg_proc p JOIN pg_roles r ON r.oid=p.proowner WHERE p.oid='canone_ops.can_use_feature(uuid,text)'::regprocedure AND p.prosecdef AND r.rolname='canone_entitlement_owner_ci' AND NOT(r.rolsuper OR r.rolbypassrls OR r.rolcanlogin OR r.rolinherit OR r.rolcreaterole OR r.rolcreatedb OR r.rolreplication)) THEN RAISE EXCEPTION 'F1_ENT_OWNER_UNSAFE'; END IF;
- IF pg_has_role('service_role','canone_entitlement_owner_ci','MEMBER') OR pg_has_role('authenticated','canone_entitlement_owner_ci','MEMBER') OR pg_has_role('anon','canone_entitlement_owner_ci','MEMBER') THEN RAISE EXCEPTION 'F1_ENT_OWNER_MEMBERSHIP'; END IF;
- IF has_any_column_privilege('canone_entitlement_owner_ci','canone_commerce.entitlement','INSERT,UPDATE') OR has_any_column_privilege('canone_entitlement_owner_ci','canone_commerce.payment','SELECT') OR has_any_column_privilege('canone_entitlement_owner_ci','canone_learning.answer_key_entry','SELECT') THEN RAISE EXCEPTION 'F1_ENT_OWNER_EXCESS_GRANT'; END IF;
-END $ent_owner$;
-GRANT USAGE ON SCHEMA canone_ops,canone_learning,auth TO canone_srs_owner_ci;
-GRANT EXECUTE ON FUNCTION auth.uid(),canone_ops.can_use_feature(uuid,text) TO canone_srs_owner_ci;
-GRANT SELECT(user_id,item_id,due_at,state,stability_days,is_fragile,last_grade) ON canone_learning.user_item_state TO canone_srs_owner_ci;
-GRANT SELECT(item_id,subject_id) ON canone_learning.item_subject TO canone_srs_owner_ci;
-CREATE POLICY f1_srs_owner_read ON canone_learning.user_item_state FOR SELECT TO canone_srs_owner_ci USING(user_id=(SELECT auth.uid()));
-CREATE POLICY f1_srs_subject_read ON canone_learning.item_subject FOR SELECT TO canone_srs_owner_ci USING(EXISTS(SELECT 1 FROM canone_learning.user_item_state s WHERE s.item_id=item_subject.item_id AND s.user_id=(SELECT auth.uid())));
-ALTER FUNCTION canone_ops.srs_due_private_ci(uuid,integer) OWNER TO canone_srs_owner_ci;
-DO $owner$ BEGIN
- IF NOT EXISTS(SELECT 1 FROM pg_proc p JOIN pg_roles r ON r.oid=p.proowner WHERE p.oid='canone_ops.srs_due_private_ci(uuid,integer)'::regprocedure AND p.prosecdef AND r.rolname='canone_srs_owner_ci' AND NOT(r.rolsuper OR r.rolbypassrls OR r.rolcanlogin OR r.rolinherit OR r.rolcreaterole OR r.rolcreatedb OR r.rolreplication)) THEN RAISE EXCEPTION 'F1_SRS_OWNER_UNSAFE'; END IF;
- IF pg_has_role('service_role','canone_srs_owner_ci','MEMBER') OR pg_has_role('authenticated','canone_srs_owner_ci','MEMBER') OR pg_has_role('anon','canone_srs_owner_ci','MEMBER') THEN RAISE EXCEPTION 'F1_SRS_OWNER_MEMBERSHIP'; END IF;
- IF has_any_column_privilege('canone_srs_owner_ci','canone_learning.answer_key_entry','SELECT,INSERT,UPDATE') OR has_any_column_privilege('canone_srs_owner_ci','canone_learning.user_item_state','INSERT,UPDATE') THEN RAISE EXCEPTION 'F1_SRS_OWNER_EXCESS_GRANT'; END IF;
-END $owner$;
-CREATE ROLE canone_exam_start_owner_ci NOLOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS NOCREATEROLE NOCREATEDB NOREPLICATION;
-GRANT USAGE ON SCHEMA canone_ops,canone_learning,canone_taxonomy,auth TO canone_exam_start_owner_ci;
-GRANT EXECUTE ON FUNCTION auth.uid() TO canone_exam_start_owner_ci;
-GRANT SELECT(id,exam_track_id) ON canone_learning.exam_form TO canone_exam_start_owner_ci;
-GRANT SELECT(id,exam_edition_id) ON canone_taxonomy.exam_track TO canone_exam_start_owner_ci;
-GRANT SELECT(id,status) ON canone_taxonomy.exam_edition TO canone_exam_start_owner_ci;
-GRANT SELECT(exam_form_id,status) ON canone_learning.answer_key TO canone_exam_start_owner_ci;
-GRANT INSERT(user_id,exam_form_id),SELECT(id,user_id) ON canone_learning.exam_attempt TO canone_exam_start_owner_ci;
-CREATE POLICY f1_start_form ON canone_learning.exam_form FOR SELECT TO canone_exam_start_owner_ci USING((SELECT auth.uid()) IS NOT NULL);
-CREATE POLICY f1_start_track ON canone_taxonomy.exam_track FOR SELECT TO canone_exam_start_owner_ci USING((SELECT auth.uid()) IS NOT NULL);
-CREATE POLICY f1_start_edition ON canone_taxonomy.exam_edition FOR SELECT TO canone_exam_start_owner_ci USING(status='realizada' AND (SELECT auth.uid()) IS NOT NULL);
-CREATE POLICY f1_start_key ON canone_learning.answer_key FOR SELECT TO canone_exam_start_owner_ci USING(status='definitivo' AND (SELECT auth.uid()) IS NOT NULL);
-CREATE POLICY f1_start_attempt_insert ON canone_learning.exam_attempt FOR INSERT TO canone_exam_start_owner_ci WITH CHECK(user_id=(SELECT auth.uid()));
-CREATE POLICY f1_start_attempt_read ON canone_learning.exam_attempt FOR SELECT TO canone_exam_start_owner_ci USING(user_id=(SELECT auth.uid()));
-ALTER FUNCTION canone_ops.exam_start(uuid) OWNER TO canone_exam_start_owner_ci;
-DO $owner$ BEGIN
- IF NOT EXISTS(SELECT 1 FROM pg_proc p JOIN pg_roles r ON r.oid=p.proowner WHERE p.oid='canone_ops.exam_start(uuid)'::regprocedure AND p.prosecdef AND r.rolname='canone_exam_start_owner_ci' AND NOT(r.rolsuper OR r.rolbypassrls OR r.rolcanlogin OR r.rolinherit OR r.rolcreaterole OR r.rolcreatedb OR r.rolreplication)) THEN RAISE EXCEPTION 'F1_START_OWNER_UNSAFE'; END IF;
- IF pg_has_role('service_role','canone_exam_start_owner_ci','MEMBER') OR pg_has_role('authenticated','canone_exam_start_owner_ci','MEMBER') OR pg_has_role('anon','canone_exam_start_owner_ci','MEMBER') THEN RAISE EXCEPTION 'F1_START_OWNER_MEMBERSHIP'; END IF;
- IF has_any_column_privilege('canone_exam_start_owner_ci','canone_learning.answer_key_entry','SELECT') OR has_any_column_privilege('canone_exam_start_owner_ci','canone_learning.exam_attempt','UPDATE') THEN RAISE EXCEPTION 'F1_START_OWNER_EXCESS_GRANT'; END IF;
-END $owner$;
-CREATE ROLE canone_exam_finish_owner_ci NOLOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS NOCREATEROLE NOCREATEDB NOREPLICATION;
-GRANT USAGE ON SCHEMA canone_ops,canone_learning,auth TO canone_exam_finish_owner_ci;
-GRANT EXECUTE ON FUNCTION auth.uid() TO canone_exam_finish_owner_ci;
-GRANT SELECT ON canone_learning.exam_attempt TO canone_exam_finish_owner_ci;
-GRANT UPDATE(status,finished_at) ON canone_learning.exam_attempt TO canone_exam_finish_owner_ci;
-CREATE POLICY f1_finish_read ON canone_learning.exam_attempt FOR SELECT TO canone_exam_finish_owner_ci USING(user_id=(SELECT auth.uid()));
-CREATE POLICY f1_finish_write ON canone_learning.exam_attempt FOR UPDATE TO canone_exam_finish_owner_ci USING(user_id=(SELECT auth.uid())) WITH CHECK(user_id=(SELECT auth.uid()));
-ALTER FUNCTION canone_ops.exam_finish(uuid) OWNER TO canone_exam_finish_owner_ci;
-DO $owner$ BEGIN
- IF NOT EXISTS(SELECT 1 FROM pg_proc p JOIN pg_roles r ON r.oid=p.proowner WHERE p.oid='canone_ops.exam_finish(uuid)'::regprocedure AND p.prosecdef AND r.rolname='canone_exam_finish_owner_ci' AND NOT(r.rolsuper OR r.rolbypassrls OR r.rolcanlogin OR r.rolinherit OR r.rolcreaterole OR r.rolcreatedb OR r.rolreplication)) THEN RAISE EXCEPTION 'F1_FINISH_OWNER_UNSAFE'; END IF;
- IF pg_has_role('service_role','canone_exam_finish_owner_ci','MEMBER') OR pg_has_role('authenticated','canone_exam_finish_owner_ci','MEMBER') OR pg_has_role('anon','canone_exam_finish_owner_ci','MEMBER') THEN RAISE EXCEPTION 'F1_FINISH_OWNER_MEMBERSHIP'; END IF;
- IF has_any_column_privilege('canone_exam_finish_owner_ci','canone_learning.answer_key_entry','SELECT') OR has_any_column_privilege('canone_exam_finish_owner_ci','canone_learning.exam_attempt_answer','INSERT,UPDATE') OR has_column_privilege('canone_exam_finish_owner_ci','canone_learning.exam_attempt','correct_count','UPDATE') THEN RAISE EXCEPTION 'F1_FINISH_OWNER_EXCESS_GRANT'; END IF;
-END $owner$;
-CREATE ROLE canone_exam_answer_owner_ci NOLOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS NOCREATEROLE NOCREATEDB NOREPLICATION;
-GRANT USAGE ON SCHEMA canone_ops,canone_learning,auth TO canone_exam_answer_owner_ci;
-GRANT EXECUTE ON FUNCTION auth.uid() TO canone_exam_answer_owner_ci;
-GRANT SELECT ON canone_learning.exam_attempt TO canone_exam_answer_owner_ci;
-GRANT UPDATE(answered_count,correct_count,wrong_count,annulled_count) ON canone_learning.exam_attempt TO canone_exam_answer_owner_ci;
-GRANT SELECT(exam_form_id,ordinal,item_id) ON canone_learning.exam_form_item TO canone_exam_answer_owner_ci;
-GRANT SELECT(id,exam_form_id,status) ON canone_learning.answer_key TO canone_exam_answer_owner_ci;
-GRANT SELECT(answer_key_id,ordinal,correct_option,is_annulled) ON canone_learning.answer_key_entry TO canone_exam_answer_owner_ci;
-GRANT SELECT(attempt_id,ordinal,item_id,chosen_option,verdict,answered_at),INSERT(attempt_id,ordinal,item_id,chosen_option,verdict),UPDATE(chosen_option,verdict,answered_at) ON canone_learning.exam_attempt_answer TO canone_exam_answer_owner_ci;
-CREATE POLICY f1_answer_attempt_read ON canone_learning.exam_attempt FOR SELECT TO canone_exam_answer_owner_ci USING(user_id=(SELECT auth.uid()));
--- SELECT FOR UPDATE needs visibility of own closed attempts; WITH CHECK still prohibits writes to them.
-CREATE POLICY f1_answer_attempt_write ON canone_learning.exam_attempt FOR UPDATE TO canone_exam_answer_owner_ci USING(user_id=(SELECT auth.uid())) WITH CHECK(user_id=(SELECT auth.uid()) AND status='em_andamento');
-CREATE POLICY f1_answer_form ON canone_learning.exam_form_item FOR SELECT TO canone_exam_answer_owner_ci USING(EXISTS(SELECT 1 FROM canone_learning.exam_attempt a WHERE a.exam_form_id=exam_form_item.exam_form_id AND a.user_id=(SELECT auth.uid()) AND a.status='em_andamento'));
-CREATE POLICY f1_answer_key ON canone_learning.answer_key FOR SELECT TO canone_exam_answer_owner_ci USING(status='definitivo' AND EXISTS(SELECT 1 FROM canone_learning.exam_attempt a WHERE a.exam_form_id=answer_key.exam_form_id AND a.user_id=(SELECT auth.uid()) AND a.status='em_andamento'));
-CREATE POLICY f1_answer_entry ON canone_learning.answer_key_entry FOR SELECT TO canone_exam_answer_owner_ci USING(EXISTS(SELECT 1 FROM canone_learning.answer_key k WHERE k.id=answer_key_entry.answer_key_id AND k.status='definitivo'));
-CREATE POLICY f1_answer_read ON canone_learning.exam_attempt_answer FOR SELECT TO canone_exam_answer_owner_ci USING(EXISTS(SELECT 1 FROM canone_learning.exam_attempt a WHERE a.id=exam_attempt_answer.attempt_id AND a.user_id=(SELECT auth.uid())));
-CREATE POLICY f1_answer_insert ON canone_learning.exam_attempt_answer FOR INSERT TO canone_exam_answer_owner_ci WITH CHECK(EXISTS(SELECT 1 FROM canone_learning.exam_attempt a WHERE a.id=exam_attempt_answer.attempt_id AND a.user_id=(SELECT auth.uid()) AND a.status='em_andamento'));
-CREATE POLICY f1_answer_update ON canone_learning.exam_attempt_answer FOR UPDATE TO canone_exam_answer_owner_ci USING(EXISTS(SELECT 1 FROM canone_learning.exam_attempt a WHERE a.id=exam_attempt_answer.attempt_id AND a.user_id=(SELECT auth.uid()) AND a.status='em_andamento')) WITH CHECK(EXISTS(SELECT 1 FROM canone_learning.exam_attempt a WHERE a.id=exam_attempt_answer.attempt_id AND a.user_id=(SELECT auth.uid()) AND a.status='em_andamento'));
-ALTER FUNCTION canone_ops.exam_answer(uuid,integer,text) OWNER TO canone_exam_answer_owner_ci;
-DO $owner$ BEGIN
- IF NOT EXISTS(SELECT 1 FROM pg_proc p JOIN pg_roles r ON r.oid=p.proowner WHERE p.oid='canone_ops.exam_answer(uuid,integer,text)'::regprocedure AND p.prosecdef AND r.rolname='canone_exam_answer_owner_ci' AND NOT(r.rolsuper OR r.rolbypassrls OR r.rolcanlogin OR r.rolinherit OR r.rolcreaterole OR r.rolcreatedb OR r.rolreplication)) THEN RAISE EXCEPTION 'F1_ANSWER_OWNER_UNSAFE'; END IF;
- IF pg_has_role('service_role','canone_exam_answer_owner_ci','MEMBER') OR pg_has_role('authenticated','canone_exam_answer_owner_ci','MEMBER') OR pg_has_role('anon','canone_exam_answer_owner_ci','MEMBER') THEN RAISE EXCEPTION 'F1_ANSWER_OWNER_MEMBERSHIP'; END IF;
- IF has_any_column_privilege('canone_exam_answer_owner_ci','canone_learning.answer_key_entry','INSERT,UPDATE') OR has_column_privilege('canone_exam_answer_owner_ci','canone_learning.exam_attempt','status','UPDATE') OR has_table_privilege('canone_exam_answer_owner_ci','canone_learning.exam_attempt_answer','DELETE') THEN RAISE EXCEPTION 'F1_ANSWER_OWNER_EXCESS_GRANT'; END IF;
-END $owner$;
-CREATE ROLE canone_exam_reveal_owner_ci NOLOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS NOCREATEROLE NOCREATEDB NOREPLICATION;
-GRANT USAGE ON SCHEMA canone_ops,canone_learning,auth TO canone_exam_reveal_owner_ci;
-GRANT EXECUTE ON FUNCTION auth.uid() TO canone_exam_reveal_owner_ci;
-GRANT SELECT ON canone_learning.exam_attempt TO canone_exam_reveal_owner_ci;
-GRANT SELECT(attempt_id,ordinal,chosen_option,verdict) ON canone_learning.exam_attempt_answer TO canone_exam_reveal_owner_ci;
-GRANT SELECT(id,exam_form_id,status) ON canone_learning.answer_key TO canone_exam_reveal_owner_ci;
-GRANT SELECT(answer_key_id,ordinal,correct_option,is_annulled) ON canone_learning.answer_key_entry TO canone_exam_reveal_owner_ci;
-CREATE POLICY f1_reveal_attempt ON canone_learning.exam_attempt FOR SELECT TO canone_exam_reveal_owner_ci USING(user_id=(SELECT auth.uid()));
-CREATE POLICY f1_reveal_answer ON canone_learning.exam_attempt_answer FOR SELECT TO canone_exam_reveal_owner_ci USING(EXISTS(SELECT 1 FROM canone_learning.exam_attempt a WHERE a.id=exam_attempt_answer.attempt_id AND a.user_id=(SELECT auth.uid()) AND a.status='concluida'));
-CREATE POLICY f1_reveal_key ON canone_learning.answer_key FOR SELECT TO canone_exam_reveal_owner_ci USING(status='definitivo' AND EXISTS(SELECT 1 FROM canone_learning.exam_attempt a WHERE a.exam_form_id=answer_key.exam_form_id AND a.user_id=(SELECT auth.uid()) AND a.status='concluida'));
-CREATE POLICY f1_reveal_entry ON canone_learning.answer_key_entry FOR SELECT TO canone_exam_reveal_owner_ci USING(EXISTS(SELECT 1 FROM canone_learning.answer_key k WHERE k.id=answer_key_entry.answer_key_id AND k.status='definitivo'));
-ALTER FUNCTION canone_ops.exam_reveal(uuid) OWNER TO canone_exam_reveal_owner_ci;
-DO $owner$ BEGIN
- IF NOT EXISTS(SELECT 1 FROM pg_proc p JOIN pg_roles r ON r.oid=p.proowner WHERE p.oid='canone_ops.exam_reveal(uuid)'::regprocedure AND p.prosecdef AND r.rolname='canone_exam_reveal_owner_ci' AND NOT(r.rolsuper OR r.rolbypassrls OR r.rolcanlogin OR r.rolinherit OR r.rolcreaterole OR r.rolcreatedb OR r.rolreplication)) THEN RAISE EXCEPTION 'F1_REVEAL_OWNER_UNSAFE'; END IF;
- IF pg_has_role('service_role','canone_exam_reveal_owner_ci','MEMBER') OR pg_has_role('authenticated','canone_exam_reveal_owner_ci','MEMBER') OR pg_has_role('anon','canone_exam_reveal_owner_ci','MEMBER') THEN RAISE EXCEPTION 'F1_REVEAL_OWNER_MEMBERSHIP'; END IF;
- IF EXISTS(SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname LIKE 'canone!_%' ESCAPE '!' AND c.relkind IN ('r','p') AND (has_any_column_privilege('canone_exam_reveal_owner_ci',c.oid,'INSERT,UPDATE') OR has_table_privilege('canone_exam_reveal_owner_ci',c.oid,'DELETE,TRUNCATE'))) THEN RAISE EXCEPTION 'F1_REVEAL_OWNER_WRITE'; END IF;
-END $owner$;
-CREATE ROLE canone_exam_srs_owner_ci NOLOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS NOCREATEROLE NOCREATEDB NOREPLICATION;
-GRANT USAGE ON SCHEMA canone_ops,canone_learning,auth TO canone_exam_srs_owner_ci;
-GRANT EXECUTE ON FUNCTION auth.uid() TO canone_exam_srs_owner_ci;
-GRANT SELECT ON canone_learning.exam_attempt TO canone_exam_srs_owner_ci;
--- PostgreSQL requires UPDATE privilege for SELECT FOR UPDATE; deny actual updates with WITH CHECK.
-GRANT UPDATE(id) ON canone_learning.exam_attempt TO canone_exam_srs_owner_ci;
-GRANT SELECT(attempt_id,ordinal,item_id,verdict) ON canone_learning.exam_attempt_answer TO canone_exam_srs_owner_ci;
-GRANT SELECT(attempt_id,ordinal,review_event_id,user_id),INSERT(attempt_id,ordinal,review_event_id,user_id) ON canone_learning.exam_review_receipt TO canone_exam_srs_owner_ci;
-GRANT SELECT(id,user_id),INSERT(user_id,item_id,grade,basis,correct,algorithm_version) ON canone_learning.review_event TO canone_exam_srs_owner_ci;
-GRANT SELECT(user_id,item_id,state,stability_days,difficulty,due_at,last_review_at,last_grade,last_interval_days,repetitions,lapses,fragile_streak,algorithm_version),INSERT(user_id,item_id,state,stability_days,difficulty,due_at,last_review_at,last_grade,last_interval_days,repetitions,lapses,algorithm_version),UPDATE(state,stability_days,difficulty,due_at,last_review_at,last_grade,last_interval_days,repetitions,lapses,fragile_streak,algorithm_version) ON canone_learning.user_item_state TO canone_exam_srs_owner_ci;
-CREATE POLICY f1_srs_material_attempt ON canone_learning.exam_attempt FOR SELECT TO canone_exam_srs_owner_ci USING(user_id=(SELECT auth.uid()));
-CREATE POLICY f1_srs_material_lock ON canone_learning.exam_attempt FOR UPDATE TO canone_exam_srs_owner_ci USING(user_id=(SELECT auth.uid())) WITH CHECK(false);
-CREATE POLICY f1_srs_material_answer ON canone_learning.exam_attempt_answer FOR SELECT TO canone_exam_srs_owner_ci USING(EXISTS(SELECT 1 FROM canone_learning.exam_attempt a WHERE a.id=exam_attempt_answer.attempt_id AND a.user_id=(SELECT auth.uid()) AND a.status='concluida'));
-CREATE POLICY f1_srs_material_receipt_read ON canone_learning.exam_review_receipt FOR SELECT TO canone_exam_srs_owner_ci USING(user_id=(SELECT auth.uid()));
-CREATE POLICY f1_srs_material_receipt_insert ON canone_learning.exam_review_receipt FOR INSERT TO canone_exam_srs_owner_ci WITH CHECK(user_id=(SELECT auth.uid()) AND EXISTS(SELECT 1 FROM canone_learning.exam_attempt a WHERE a.id=exam_review_receipt.attempt_id AND a.user_id=(SELECT auth.uid()) AND a.status='concluida'));
-CREATE POLICY f1_srs_material_event_read ON canone_learning.review_event FOR SELECT TO canone_exam_srs_owner_ci USING(user_id=(SELECT auth.uid()));
-CREATE POLICY f1_srs_material_event_insert ON canone_learning.review_event FOR INSERT TO canone_exam_srs_owner_ci WITH CHECK(user_id=(SELECT auth.uid()) AND basis='sistema');
-CREATE POLICY f1_srs_material_state_read ON canone_learning.user_item_state FOR SELECT TO canone_exam_srs_owner_ci USING(user_id=(SELECT auth.uid()));
-CREATE POLICY f1_srs_material_state_insert ON canone_learning.user_item_state FOR INSERT TO canone_exam_srs_owner_ci WITH CHECK(user_id=(SELECT auth.uid()));
-CREATE POLICY f1_srs_material_state_update ON canone_learning.user_item_state FOR UPDATE TO canone_exam_srs_owner_ci USING(user_id=(SELECT auth.uid())) WITH CHECK(user_id=(SELECT auth.uid()));
-ALTER FUNCTION canone_ops.exam_to_srs(uuid,integer) OWNER TO canone_exam_srs_owner_ci;
-DO $owner$ BEGIN
- IF NOT EXISTS(SELECT 1 FROM pg_proc p JOIN pg_roles r ON r.oid=p.proowner WHERE p.oid='canone_ops.exam_to_srs(uuid,integer)'::regprocedure AND p.prosecdef AND r.rolname='canone_exam_srs_owner_ci' AND NOT(r.rolsuper OR r.rolbypassrls OR r.rolcanlogin OR r.rolinherit OR r.rolcreaterole OR r.rolcreatedb OR r.rolreplication)) THEN RAISE EXCEPTION 'F1_MATERIAL_OWNER_UNSAFE'; END IF;
- IF pg_has_role('service_role','canone_exam_srs_owner_ci','MEMBER') OR pg_has_role('authenticated','canone_exam_srs_owner_ci','MEMBER') OR pg_has_role('anon','canone_exam_srs_owner_ci','MEMBER') THEN RAISE EXCEPTION 'F1_MATERIAL_OWNER_MEMBERSHIP'; END IF;
- IF has_any_column_privilege('canone_exam_srs_owner_ci','canone_learning.answer_key_entry','SELECT') OR has_any_column_privilege('canone_exam_srs_owner_ci','canone_learning.review_event','UPDATE') OR has_table_privilege('canone_exam_srs_owner_ci','canone_learning.review_event','DELETE') THEN RAISE EXCEPTION 'F1_MATERIAL_OWNER_EXCESS_GRANT'; END IF;
-END $owner$;
+SQL
+cat 'staging/supabase/runtime/011_segregated_runtime_owners.candidate.sql.txt'
+cat <<'SQL'
 DO $all_owners$
 DECLARE n integer; sig text;
 BEGIN
@@ -1824,6 +1698,7 @@ DO $receipt$ BEGIN
 END $receipt$;
 ROLLBACK;
 SQL
+} | pg
 echo PASS_F1_A8_SIMULTANEOUS_SEVEN_OWNERS
 [[ "$(db "SELECT count(*) FROM auth.users WHERE id IN ('66666666-6666-4666-8666-666666666666','77777777-7777-4777-8777-777777777777');")" == 0 ]] ||
  { echo FAIL_TEST_FIXTURE_PERSISTED;exit 1; }
