@@ -1243,6 +1243,30 @@ SELECT 'F1_DEFINER_REVIEW|'||p.oid::regprocedure::text||'|'||r.rolname||'|'||COA
 ROLLBACK;
 SQL
 echo PASS_F1_FINAL_TOUCH_ROLE_DENY_BOUNDARY
+# F1 accelerator integration: evidence and candidate checks run concurrently, no remote DB.
+python3 scripts/canone_f1_accelerator.py
+# The strict gate must reject the current unhomologated baseline.
+if python3 scripts/canone_f1_accelerator.py --strict >/tmp/canone-f1-strict-report.json; then
+ python3 - <<'PY_GATE'
+import json
+from pathlib import Path
+r=json.loads(Path("/tmp/canone-f1-strict-report.json").read_text())
+assert r["f1_gate"]=="REVIEW_REQUIRED"
+assert r["checks"]["inventory"]["closed_recorded"]==182
+assert r["deployment"]=="NO_GO"
+PY_GATE
+else
+ python3 - <<'PY_GATE'
+import json
+from pathlib import Path
+r=json.loads(Path("/tmp/canone-f1-strict-report.json").read_text())
+assert r["f1_gate"]=="HOLD"
+assert not r["errors"], r["errors"]
+assert r["deployment"]=="NO_GO"
+PY_GATE
+fi
+rm -f /tmp/canone-f1-strict-report.json
+echo PASS_F1_ACCELERATOR_CI_INTEGRATION
 # Macro C/D: automated inventory reconciliation integrity, fail closed on unsupported closure.
 python3 - <<'PY'
 import json, re
