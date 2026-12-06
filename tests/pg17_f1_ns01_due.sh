@@ -1325,6 +1325,23 @@ DO $guard$ BEGIN
  IF current_database()<>'canone_alpha7_ci' OR to_regclass('canone_control.migration_catalog') IS NOT NULL THEN RAISE EXCEPTION 'REFUSE_NON_EPHEMERAL_CANONE_ENV'; END IF;
 END $guard$;
 CREATE ROLE canone_srs_owner_ci NOLOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS NOCREATEROLE NOCREATEDB NOREPLICATION;
+CREATE ROLE canone_entitlement_owner_ci NOLOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS NOCREATEROLE NOCREATEDB NOREPLICATION;
+GRANT USAGE ON SCHEMA canone_ops,canone_commerce,auth TO canone_entitlement_owner_ci;
+GRANT EXECUTE ON FUNCTION auth.uid() TO canone_entitlement_owner_ci;
+GRANT SELECT(user_id,feature_key,source,revoked_at,expires_at) ON canone_commerce.entitlement TO canone_entitlement_owner_ci;
+GRANT SELECT(user_id,plan_id,status,current_period_start,current_period_end,trial_ends_at) ON canone_commerce.subscription TO canone_entitlement_owner_ci;
+GRANT SELECT(id,is_active) ON canone_commerce.plan TO canone_entitlement_owner_ci;
+GRANT SELECT(plan_id,feature_key,enabled) ON canone_commerce.plan_feature TO canone_entitlement_owner_ci;
+CREATE POLICY f1_ent_owner ON canone_commerce.entitlement FOR SELECT TO canone_entitlement_owner_ci USING(user_id=(SELECT auth.uid()));
+CREATE POLICY f1_sub_owner ON canone_commerce.subscription FOR SELECT TO canone_entitlement_owner_ci USING(user_id=(SELECT auth.uid()));
+CREATE POLICY f1_plan_owner ON canone_commerce.plan FOR SELECT TO canone_entitlement_owner_ci USING(EXISTS(SELECT 1 FROM canone_commerce.subscription s WHERE s.plan_id=plan.id AND s.user_id=(SELECT auth.uid())));
+CREATE POLICY f1_feature_owner ON canone_commerce.plan_feature FOR SELECT TO canone_entitlement_owner_ci USING(EXISTS(SELECT 1 FROM canone_commerce.subscription s WHERE s.plan_id=plan_feature.plan_id AND s.user_id=(SELECT auth.uid())));
+ALTER FUNCTION canone_ops.can_use_feature(uuid,text) OWNER TO canone_entitlement_owner_ci;
+DO $ent_owner$ BEGIN
+ IF NOT EXISTS(SELECT 1 FROM pg_proc p JOIN pg_roles r ON r.oid=p.proowner WHERE p.oid='canone_ops.can_use_feature(uuid,text)'::regprocedure AND p.prosecdef AND r.rolname='canone_entitlement_owner_ci' AND NOT(r.rolsuper OR r.rolbypassrls OR r.rolcanlogin OR r.rolinherit OR r.rolcreaterole OR r.rolcreatedb OR r.rolreplication)) THEN RAISE EXCEPTION 'F1_ENT_OWNER_UNSAFE'; END IF;
+ IF pg_has_role('service_role','canone_entitlement_owner_ci','MEMBER') OR pg_has_role('authenticated','canone_entitlement_owner_ci','MEMBER') OR pg_has_role('anon','canone_entitlement_owner_ci','MEMBER') THEN RAISE EXCEPTION 'F1_ENT_OWNER_MEMBERSHIP'; END IF;
+ IF has_any_column_privilege('canone_entitlement_owner_ci','canone_commerce.entitlement','INSERT,UPDATE') OR has_any_column_privilege('canone_entitlement_owner_ci','canone_commerce.payment','SELECT') OR has_any_column_privilege('canone_entitlement_owner_ci','canone_learning.answer_key_entry','SELECT') THEN RAISE EXCEPTION 'F1_ENT_OWNER_EXCESS_GRANT'; END IF;
+END $ent_owner$;
 GRANT USAGE ON SCHEMA canone_ops,canone_learning,auth TO canone_srs_owner_ci;
 GRANT EXECUTE ON FUNCTION auth.uid(),canone_ops.can_use_feature(uuid,text) TO canone_srs_owner_ci;
 GRANT SELECT(user_id,item_id,due_at,state,stability_days,is_fragile,last_grade) ON canone_learning.user_item_state TO canone_srs_owner_ci;
@@ -1348,9 +1365,17 @@ DROP POLICY f1_srs_owner_read ON canone_learning.user_item_state;
 DROP POLICY f1_srs_subject_read ON canone_learning.item_subject;
 DROP OWNED BY canone_srs_owner_ci;
 DROP ROLE canone_srs_owner_ci;
+ALTER FUNCTION canone_ops.can_use_feature(uuid,text) OWNER TO postgres;
+DROP POLICY f1_ent_owner ON canone_commerce.entitlement;
+DROP POLICY f1_sub_owner ON canone_commerce.subscription;
+DROP POLICY f1_plan_owner ON canone_commerce.plan;
+DROP POLICY f1_feature_owner ON canone_commerce.plan_feature;
+DROP OWNED BY canone_entitlement_owner_ci;
+DROP ROLE canone_entitlement_owner_ci;
 COMMIT;
 SQL
 echo PASS_F1_A_SRS_SEGREGATED_OWNER
+echo PASS_F1_A_ENTITLEMENT_SEGREGATED_OWNER
 [[ "$(db "SELECT count(*) FROM auth.users WHERE id IN ('66666666-6666-4666-8666-666666666666','77777777-7777-4777-8777-777777777777');")" == 0 ]] ||
  { echo FAIL_TEST_FIXTURE_PERSISTED;exit 1; }
 echo PASS_F1_NS01_SRS_DUE_CANDIDATE two_users=isolated browser=denied entitlement=revoked limit=bounded
