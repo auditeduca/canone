@@ -1316,6 +1316,41 @@ for role in authenticated anon;do
 done
 rm -f /tmp/canone-f1-ns01-denial
 pg < tests/sql/f1_ns01_due_owner_tests_ephemeral.sql
+# A1: prove the SRS definer works with a segregated non-bypass owner.
+# All role changes are scoped to the disposable CI database.
+pg <<'SQL'
+BEGIN;
+SET LOCAL search_path=pg_catalog;
+DO $guard$ BEGIN
+ IF current_database()<>'canone_alpha7_ci' OR to_regclass('canone_control.migration_catalog') IS NOT NULL THEN RAISE EXCEPTION 'REFUSE_NON_EPHEMERAL_CANONE_ENV'; END IF;
+END $guard$;
+CREATE ROLE canone_srs_owner_ci NOLOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS NOCREATEROLE NOCREATEDB NOREPLICATION;
+GRANT USAGE ON SCHEMA canone_ops,canone_learning,auth TO canone_srs_owner_ci;
+GRANT EXECUTE ON FUNCTION auth.uid(),canone_ops.can_use_feature(uuid,text) TO canone_srs_owner_ci;
+GRANT SELECT(user_id,item_id,due_at,state,stability_days,is_fragile,last_grade) ON canone_learning.user_item_state TO canone_srs_owner_ci;
+GRANT SELECT(item_id,subject_id) ON canone_learning.item_subject TO canone_srs_owner_ci;
+CREATE POLICY f1_srs_owner_read ON canone_learning.user_item_state FOR SELECT TO canone_srs_owner_ci USING(user_id=(SELECT auth.uid()));
+CREATE POLICY f1_srs_subject_read ON canone_learning.item_subject FOR SELECT TO canone_srs_owner_ci USING(EXISTS(SELECT 1 FROM canone_learning.user_item_state s WHERE s.item_id=item_subject.item_id AND s.user_id=(SELECT auth.uid())));
+ALTER FUNCTION canone_ops.srs_due_private_ci(uuid,integer) OWNER TO canone_srs_owner_ci;
+DO $owner$ BEGIN
+ IF NOT EXISTS(SELECT 1 FROM pg_proc p JOIN pg_roles r ON r.oid=p.proowner WHERE p.oid='canone_ops.srs_due_private_ci(uuid,integer)'::regprocedure AND p.prosecdef AND r.rolname='canone_srs_owner_ci' AND NOT(r.rolsuper OR r.rolbypassrls OR r.rolcanlogin OR r.rolinherit OR r.rolcreaterole OR r.rolcreatedb OR r.rolreplication)) THEN RAISE EXCEPTION 'F1_SRS_OWNER_UNSAFE'; END IF;
+ IF pg_has_role('service_role','canone_srs_owner_ci','MEMBER') OR pg_has_role('authenticated','canone_srs_owner_ci','MEMBER') OR pg_has_role('anon','canone_srs_owner_ci','MEMBER') THEN RAISE EXCEPTION 'F1_SRS_OWNER_MEMBERSHIP'; END IF;
+ IF has_any_column_privilege('canone_srs_owner_ci','canone_learning.answer_key_entry','SELECT,INSERT,UPDATE') OR has_any_column_privilege('canone_srs_owner_ci','canone_learning.user_item_state','INSERT,UPDATE') THEN RAISE EXCEPTION 'F1_SRS_OWNER_EXCESS_GRANT'; END IF;
+END $owner$;
+COMMIT;
+SQL
+# Reuse the already proven two-user, entitlement and limits regression under the new owner.
+pg < tests/sql/f1_ns01_due_owner_tests_ephemeral.sql
+pg <<'SQL'
+BEGIN;
+ALTER FUNCTION canone_ops.srs_due_private_ci(uuid,integer) OWNER TO postgres;
+DROP POLICY f1_srs_owner_read ON canone_learning.user_item_state;
+DROP POLICY f1_srs_subject_read ON canone_learning.item_subject;
+DROP OWNED BY canone_srs_owner_ci;
+DROP ROLE canone_srs_owner_ci;
+COMMIT;
+SQL
+echo PASS_F1_A_SRS_SEGREGATED_OWNER
 [[ "$(db "SELECT count(*) FROM auth.users WHERE id IN ('66666666-6666-4666-8666-666666666666','77777777-7777-4777-8777-777777777777');")" == 0 ]] ||
  { echo FAIL_TEST_FIXTURE_PERSISTED;exit 1; }
 echo PASS_F1_NS01_SRS_DUE_CANDIDATE two_users=isolated browser=denied entitlement=revoked limit=bounded
