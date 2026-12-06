@@ -17,3 +17,10 @@ class OriginalBankTests(unittest.TestCase):
     def test_duplicate(self):
         self.bank["questoes"][1]=copy.deepcopy(self.bank["questoes"][0])
         with self.assertRaises(AssertionError):check(self.bank,self.obj)
+
+    def test_expanded_bank(self):
+        import json
+        from f4_original_question_bank import ROOT
+        expanded=json.loads((ROOT/'content/cfc/p0_original_question_bank_v2.json').read_text(encoding='utf8'))
+        self.assertEqual(expanded['questoes'][:20],self.bank['questoes'])
+        self.assertEqual(check(expanded,self.obj,40),40)
