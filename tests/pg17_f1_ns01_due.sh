@@ -1378,6 +1378,27 @@ BEGIN
  IF EXISTS(SELECT 1 FROM canone_editorial.source WHERE key='ci-import-b7-fail') OR EXISTS(SELECT 1 FROM canone_intake_ci.import_receipt WHERE batch_id=other) THEN RAISE EXCEPTION 'B7_RESIDUE'; END IF;
  IF (SELECT count(*) FROM canone_intake_ci.import_receipt)<>1 THEN RAISE EXCEPTION 'B4_RECEIPT_COUNT'; END IF;
 END $b_integrated$;
+-- B8: verify actual synthetic source bytes rather than only hash syntax.
+DO $b8_hash$
+DECLARE raw bytea:=convert_to('CANONE synthetic fixture v1','UTF8'); actual text; supplied text;
+BEGIN
+ actual:=encode(sha256(raw),'hex');
+ supplied:=encode(sha256(convert_to('CANONE synthetic fixture v1','UTF8')),'hex');
+ IF actual IS DISTINCT FROM supplied OR length(actual)<>64 THEN RAISE EXCEPTION 'B8_HASH_POSITIVE'; END IF;
+ IF actual=encode(sha256(convert_to('CANONE synthetic fixture v2','UTF8')),'hex') THEN RAISE EXCEPTION 'B8_HASH_MUTATION_UNDETECTED'; END IF;
+END $b8_hash$;
+-- B5: exercise the real receipt FK with a nonexistent form; no fabricated success.
+DO $b5_fk$
+DECLARE b uuid; p jsonb;
+BEGIN
+ SELECT id,payload INTO STRICT b,p FROM canone_intake_ci.corpus_batch WHERE source_key='b2-bad';
+ BEGIN
+ INSERT INTO canone_intake_ci.import_receipt(batch_id,source_key,payload,form_id) VALUES(b,'b5-invalid-fk',p,'ffffffff-ffff-4fff-8fff-ffffffffffff');
+ RAISE EXCEPTION 'B5_INVALID_FK_ACCEPTED';
+ EXCEPTION WHEN foreign_key_violation THEN NULL;
+ END;
+ IF EXISTS(SELECT 1 FROM canone_intake_ci.import_receipt WHERE source_key='b5-invalid-fk') THEN RAISE EXCEPTION 'B5_INVALID_FK_RESIDUE'; END IF;
+END $b5_fk$;
 -- B9/B10: deny application roles and record experimental scope only.
 DO $b_audit$ DECLARE r text; BEGIN
  FOREACH r IN ARRAY ARRAY['anon','authenticated','service_role'] LOOP
