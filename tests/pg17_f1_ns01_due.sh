@@ -1580,6 +1580,69 @@ RESET ROLE;
 ROLLBACK;
 SQL
 echo PASS_F1_A_EXAM_REVEAL_SEGREGATED_OWNER
+# A7: separate SRS materialization owner, exact-once receipt and own-row state.
+pg <<'SQL'
+BEGIN;
+SET LOCAL search_path=pg_catalog;
+CREATE ROLE canone_exam_srs_owner_ci NOLOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS NOCREATEROLE NOCREATEDB NOREPLICATION;
+GRANT USAGE ON SCHEMA canone_ops,canone_learning,auth TO canone_exam_srs_owner_ci;
+GRANT EXECUTE ON FUNCTION auth.uid() TO canone_exam_srs_owner_ci;
+GRANT SELECT ON canone_learning.exam_attempt TO canone_exam_srs_owner_ci;
+-- PostgreSQL requires UPDATE privilege for SELECT FOR UPDATE; deny actual updates with WITH CHECK.
+GRANT UPDATE(id) ON canone_learning.exam_attempt TO canone_exam_srs_owner_ci;
+GRANT SELECT(attempt_id,ordinal,item_id,verdict) ON canone_learning.exam_attempt_answer TO canone_exam_srs_owner_ci;
+GRANT SELECT(attempt_id,ordinal,review_event_id,user_id),INSERT(attempt_id,ordinal,review_event_id,user_id) ON canone_learning.exam_review_receipt TO canone_exam_srs_owner_ci;
+GRANT SELECT(id,user_id),INSERT(user_id,item_id,grade,basis,correct,algorithm_version) ON canone_learning.review_event TO canone_exam_srs_owner_ci;
+GRANT SELECT(user_id,item_id,state,stability_days,difficulty,due_at,last_review_at,last_grade,last_interval_days,repetitions,lapses,fragile_streak,algorithm_version),INSERT(user_id,item_id,state,stability_days,difficulty,due_at,last_review_at,last_grade,last_interval_days,repetitions,lapses,algorithm_version),UPDATE(state,stability_days,difficulty,due_at,last_review_at,last_grade,last_interval_days,repetitions,lapses,fragile_streak,algorithm_version) ON canone_learning.user_item_state TO canone_exam_srs_owner_ci;
+CREATE POLICY f1_srs_material_attempt ON canone_learning.exam_attempt FOR SELECT TO canone_exam_srs_owner_ci USING(user_id=(SELECT auth.uid()));
+CREATE POLICY f1_srs_material_lock ON canone_learning.exam_attempt FOR UPDATE TO canone_exam_srs_owner_ci USING(user_id=(SELECT auth.uid())) WITH CHECK(false);
+CREATE POLICY f1_srs_material_answer ON canone_learning.exam_attempt_answer FOR SELECT TO canone_exam_srs_owner_ci USING(EXISTS(SELECT 1 FROM canone_learning.exam_attempt a WHERE a.id=exam_attempt_answer.attempt_id AND a.user_id=(SELECT auth.uid()) AND a.status='concluida'));
+CREATE POLICY f1_srs_material_receipt_read ON canone_learning.exam_review_receipt FOR SELECT TO canone_exam_srs_owner_ci USING(user_id=(SELECT auth.uid()));
+CREATE POLICY f1_srs_material_receipt_insert ON canone_learning.exam_review_receipt FOR INSERT TO canone_exam_srs_owner_ci WITH CHECK(user_id=(SELECT auth.uid()) AND EXISTS(SELECT 1 FROM canone_learning.exam_attempt a WHERE a.id=exam_review_receipt.attempt_id AND a.user_id=(SELECT auth.uid()) AND a.status='concluida'));
+CREATE POLICY f1_srs_material_event_read ON canone_learning.review_event FOR SELECT TO canone_exam_srs_owner_ci USING(user_id=(SELECT auth.uid()));
+CREATE POLICY f1_srs_material_event_insert ON canone_learning.review_event FOR INSERT TO canone_exam_srs_owner_ci WITH CHECK(user_id=(SELECT auth.uid()) AND basis='sistema');
+CREATE POLICY f1_srs_material_state_read ON canone_learning.user_item_state FOR SELECT TO canone_exam_srs_owner_ci USING(user_id=(SELECT auth.uid()));
+CREATE POLICY f1_srs_material_state_insert ON canone_learning.user_item_state FOR INSERT TO canone_exam_srs_owner_ci WITH CHECK(user_id=(SELECT auth.uid()));
+CREATE POLICY f1_srs_material_state_update ON canone_learning.user_item_state FOR UPDATE TO canone_exam_srs_owner_ci USING(user_id=(SELECT auth.uid())) WITH CHECK(user_id=(SELECT auth.uid()));
+ALTER FUNCTION canone_ops.exam_to_srs(uuid,integer) OWNER TO canone_exam_srs_owner_ci;
+DO $owner$ BEGIN
+ IF NOT EXISTS(SELECT 1 FROM pg_proc p JOIN pg_roles r ON r.oid=p.proowner WHERE p.oid='canone_ops.exam_to_srs(uuid,integer)'::regprocedure AND p.prosecdef AND r.rolname='canone_exam_srs_owner_ci' AND NOT(r.rolsuper OR r.rolbypassrls OR r.rolcanlogin OR r.rolinherit OR r.rolcreaterole OR r.rolcreatedb OR r.rolreplication)) THEN RAISE EXCEPTION 'F1_MATERIAL_OWNER_UNSAFE'; END IF;
+ IF pg_has_role('service_role','canone_exam_srs_owner_ci','MEMBER') OR pg_has_role('authenticated','canone_exam_srs_owner_ci','MEMBER') OR pg_has_role('anon','canone_exam_srs_owner_ci','MEMBER') THEN RAISE EXCEPTION 'F1_MATERIAL_OWNER_MEMBERSHIP'; END IF;
+ IF has_any_column_privilege('canone_exam_srs_owner_ci','canone_learning.answer_key_entry','SELECT') OR has_any_column_privilege('canone_exam_srs_owner_ci','canone_learning.review_event','UPDATE') OR has_table_privilege('canone_exam_srs_owner_ci','canone_learning.review_event','DELETE') THEN RAISE EXCEPTION 'F1_MATERIAL_OWNER_EXCESS_GRANT'; END IF;
+END $owner$;
+INSERT INTO auth.users(id) VALUES ('68686868-6868-4686-8686-686868686868'),('69696969-6969-4696-8696-696969696969');
+SELECT set_config('canone.ci.material_form',COALESCE((SELECT f.id::text FROM canone_learning.exam_form f JOIN canone_taxonomy.exam_track t ON t.id=f.exam_track_id JOIN canone_taxonomy.exam_edition e ON e.id=t.exam_edition_id JOIN canone_learning.answer_key k ON k.exam_form_id=f.id JOIN canone_learning.answer_key_entry ke ON ke.answer_key_id=k.id AND ke.ordinal=1 AND NOT ke.is_annulled WHERE e.status='realizada' AND k.status='definitivo' ORDER BY f.id LIMIT 1),''),true);
+SET LOCAL ROLE service_role;
+SELECT set_config('request.jwt.claim.sub','68686868-6868-4686-8686-686868686868',true);
+DO $probe$ DECLARE v_attempt uuid; BEGIN
+ v_attempt:=canone_ops.exam_start(current_setting('canone.ci.material_form')::uuid);
+ PERFORM set_config('canone.ci.material_attempt',v_attempt::text,true);
+ PERFORM canone_ops.exam_answer(v_attempt,1,'A');
+ BEGIN PERFORM canone_ops.exam_to_srs(v_attempt,1); RAISE EXCEPTION 'F1_MATERIAL_OPEN_ALLOWED'; EXCEPTION WHEN SQLSTATE '23514' THEN NULL; END;
+ PERFORM * FROM canone_ops.exam_finish(v_attempt);
+END $probe$;
+SELECT set_config('request.jwt.claim.sub','69696969-6969-4696-8696-696969696969',true);
+DO $probe$ BEGIN
+ BEGIN PERFORM canone_ops.exam_to_srs(current_setting('canone.ci.material_attempt')::uuid,1); RAISE EXCEPTION 'F1_MATERIAL_CROSS_USER_ALLOWED'; EXCEPTION WHEN SQLSTATE '23503' THEN NULL; END;
+END $probe$;
+SELECT set_config('request.jwt.claim.sub','68686868-6868-4686-8686-686868686868',true);
+DO $probe$ DECLARE v_event uuid; w_event uuid; BEGIN
+ v_event:=canone_ops.exam_to_srs(current_setting('canone.ci.material_attempt')::uuid,1);
+ w_event:=canone_ops.exam_to_srs(current_setting('canone.ci.material_attempt')::uuid,1);
+ IF v_event IS NULL OR v_event IS DISTINCT FROM w_event THEN RAISE EXCEPTION 'F1_MATERIAL_IDEMPOTENCE_FAILED'; END IF;
+ PERFORM set_config('canone.ci.material_event',v_event::text,true);
+END $probe$;
+SELECT set_config('request.jwt.claim.sub','',true);
+DO $probe$ BEGIN
+ BEGIN PERFORM canone_ops.exam_to_srs(current_setting('canone.ci.material_attempt')::uuid,1); RAISE EXCEPTION 'F1_MATERIAL_ANON_ALLOWED'; EXCEPTION WHEN SQLSTATE '42501' THEN NULL; END;
+END $probe$;
+RESET ROLE;
+DO $probe$ BEGIN
+ IF (SELECT count(*) FROM canone_learning.exam_review_receipt WHERE attempt_id=current_setting('canone.ci.material_attempt')::uuid AND review_event_id=current_setting('canone.ci.material_event')::uuid AND user_id='68686868-6868-4686-8686-686868686868')<>1 OR (SELECT count(*) FROM canone_learning.review_event WHERE user_id='68686868-6868-4686-8686-686868686868')<>1 OR (SELECT count(*) FROM canone_learning.user_item_state WHERE user_id='68686868-6868-4686-8686-686868686868')<>1 THEN RAISE EXCEPTION 'F1_MATERIAL_WRONG_CARDINALITY'; END IF;
+END $probe$;
+ROLLBACK;
+SQL
+echo PASS_F1_A_EXAM_SRS_SEGREGATED_OWNER
 [[ "$(db "SELECT count(*) FROM auth.users WHERE id IN ('66666666-6666-4666-8666-666666666666','77777777-7777-4777-8777-777777777777');")" == 0 ]] ||
  { echo FAIL_TEST_FIXTURE_PERSISTED;exit 1; }
 echo PASS_F1_NS01_SRS_DUE_CANDIDATE two_users=isolated browser=denied entitlement=revoked limit=bounded
