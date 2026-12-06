@@ -40,3 +40,31 @@ test('PG executor uses private SRS SQL and never projects correct answers',async
  assert.ok(statements.some(x=>x.s==='SET LOCAL ROLE service_role'));
  assert.ok(statements.some(x=>x.s==='COMMIT'));
 });
+
+test('transaction failure never returns uncertain connections to the pool',async()=>{
+ for(const scenario of [
+  {fail:'BEGIN',discard:true,rollback:false},
+  {fail:'COMMIT',discard:true,rollback:true},
+  {fail:SQL.srs_due_private_ci,discard:false,rollback:true},
+  {fail:SQL.srs_due_private_ci,rollbackFails:true,discard:true,rollback:true},
+  {denied:true,discard:false,rollback:true},
+  {discard:false,rollback:false}
+ ]){
+  const statements=[],releases=[];
+  const pool={connect:async()=>({
+   query:async(s)=>{
+    statements.push(s);
+    if(s===scenario.fail||(s==='ROLLBACK'&&scenario.rollbackFails))throw Error('synthetic DB failure');
+    if(s.includes('can_use_feature'))return {rows:[{allowed:!scenario.denied}]};
+    return {rows:[]};
+   },
+   release:arg=>releases.push(arg)
+  })};
+  const call=makePgExecutor({pool})({userId:UID,featureKey:FEATURE_KEY,method:'srs_due_private_ci',args:[null,10]});
+  if(scenario.fail||scenario.denied)await assert.rejects(call,e=>e.code===(scenario.denied?'FEATURE_NOT_AUTHORIZED':'DATABASE_UNAVAILABLE'));
+  else assert.deepEqual(await call,{rows:[]});
+  assert.equal(statements.includes('ROLLBACK'),scenario.rollback);
+  assert.deepEqual(releases,[scenario.discard?true:undefined]);
+  if(scenario.denied)assert.ok(!statements.includes(SQL.srs_due_private_ci));
+ }
+});
