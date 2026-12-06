@@ -88,11 +88,8 @@ jobs:
         run: |
           python3 tools/convert_canone_attempt_srs.py --root . --check
           python3 -m unittest discover -s tests -p 'test_canone_attempt_srs.py' -v
-      - name: F1 F/G integrated authorization and editorial rights (offline)
-        run: bash tests/f1_fg_integrated.sh
-      - name: F1 C/D integrated evidence automation and SQL lineage (offline)
-        shell: bash
-        run: bash tests/f1_cd_integrated.sh
+      - name: F1 master offline — C/D/F/G
+        run: bash tests/f1_master_integrated.sh offline
       - name: F1 NS01 SRS due private contract static tests
         run: python3 -m unittest discover -s tests -p 'test_f1_ns01_due_contract.py' -v
       - name: NS-04 student controller — synthetic UI state and same-origin gateway contract
@@ -252,7 +249,7 @@ jobs:
           CANONE_SYNTHETIC_TEST_ONLY: "1"
           CANONE_CI_PG17_CONTAINER: ${{ job.services.pg17.id }}
           CANONE_CI_PG17_PORT: ${{ job.services.pg17.ports[5432] }}
-        run: bash tests/pg17_f1_ab_integrated.sh
+        run: bash tests/f1_master_integrated.sh pg17
 
       - name: Install pinned Chromium for REAL F3 browser + PG17
         run: |
