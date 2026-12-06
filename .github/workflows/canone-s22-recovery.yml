@@ -88,23 +88,13 @@ jobs:
         run: |
           python3 tools/convert_canone_attempt_srs.py --root . --check
           python3 -m unittest discover -s tests -p 'test_canone_attempt_srs.py' -v
-      - name: Alpha9 gateway/Auth/entitlement manifest integrity and offline API negatives
-        shell: bash
-        run: |
-          python3 tools/check_canone_alpha9.py --root . --check
-          node --test tests/alpha9-gateway.test.mjs
+      - name: F1 F/G integrated authorization and editorial rights (offline)
+        run: bash tests/f1_fg_integrated.sh
       - name: F1 C/D integrated evidence automation and SQL lineage (offline)
         shell: bash
         run: bash tests/f1_cd_integrated.sh
-      - name: F1 NS01 private SRS due HTTP gateway contract and field validation
-        run: node --test tests/f1_ns01_srs_gateway.test.mjs
       - name: F1 NS01 SRS due private contract static tests
         run: python3 -m unittest discover -s tests -p 'test_f1_ns01_due_contract.py' -v
-      - name: NS-02 local synthetic identity — real HTTP path, forged JWT and cross-user negatives
-        shell: bash
-        env:
-          CANONE_SYNTHETIC_TEST_ONLY: "1"
-        run: node --test tests/ns02_local_identity_http.test.mjs
       - name: NS-04 student controller — synthetic UI state and same-origin gateway contract
         shell: bash
         run: node --test tests/ns04_student_frontend.test.mjs
@@ -132,14 +122,6 @@ jobs:
         run: |
           python3 tools/f4_official_source_curriculum.py --check
           python3 -m unittest discover -s tests -p 'test_f4_official_source_curriculum.py' -v
-      - name: F3-REC07 offline rights registry and adversarial state transitions
-        run: |
-          python3 tools/f3_rec07_editorial_rights_gate.py --check
-          python3 -m unittest discover -s tests -p 'test_f3_rec07_rights_gate.py' -v
-      - name: "F3-REC06 gateway: private synthetic question delivery and rights controls"
-        run: node --test tests/f3_question_delivery_gateway.test.mjs
-      - name: F3-REC05 owner-only reading and no-key gateway contracts
-        run: node --test tests/f3_student_read_gateway.test.mjs
       - name: F3 React API contract security tests (no network database)
         run: node --experimental-strip-types --test tests/f3_react_gateway_contract.test.mjs
       - name: F3 validate historical frontend crosswalk and source integrity
