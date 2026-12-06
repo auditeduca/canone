@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "baseline_commit": "ebb09e8b2975c8fe581406b8313f090814296a09",
+  "ci_run": 47615273760,
+  "ci_conclusion": "success",
+  "scope": "EPHEMERAL_PG17_SYNTHETIC_AUTH_ONLY",
+  "technical_evidence": "PASS",
+  "independent_review": "HOLD",
+  "production": "NO_GO",
+  "artifacts": [
+    {
+      "path": "staging/supabase/runtime/011_segregated_runtime_owners.candidate.sql.txt",
+      "git_blob": "d1233cdfca7c401030acf6ad2a0a7ebb47a07be6"
+    },
+    {
+      "path": "staging/supabase/runtime/012_owner_install_rehearsal.candidate.sql.txt",
+      "git_blob": "0b230034590332f3cf37e6ffcc847d835d74acf2"
+    },
+    {
+      "path": "staging/supabase/runtime/013_owner_reversal_rehearsal.candidate.sql.txt",
+      "git_blob": "054f63cd56f230c5b93dd11c7a61913f4b68c562"
+    },
+    {
+      "path": "tests/sql/f1_a15_owner_permissions_ephemeral.sql",
+      "git_blob": "cde4697bc686a1e04e213a842a5658569f431d75"
+    },
+    {
+      "path": "inventories/s22/F1_A15_OWNER_PERMISSION_MATRIX.json",
+      "git_blob": "13b48f4fbec33d62cbf38c69aa9d2aa4d54b1da4"
+    },
+    {
+      "path": "tests/pg17_f1_ns01_due.sh",
+      "git_blob": "0872ab08aee4a4427b38dd6069215dd6f1c17ab7"
+    },
+    {
+      "path": "tests/pg17_ns03_http_real_pg.sh",
+      "git_blob": "952d98cd929d75f02d8c7eef8295abe2b7570734"
+    },
+    {
+      "path": "tests/ns03_http_pg17.test.mjs",
+      "git_blob": "9925012c44c35d05f6883ffdf5024bd9454b24ba"
+    },
+    {
+      "path": "docs/F1_A16_INDEPENDENT_REVIEW_PACKAGE.md",
+      "git_blob": "0755469ab1721d36ee6ab5252a8c9eed87a9608b"
+    }
+  ],
+  "decision": {
+    "reviewer": null,
+    "reviewed_commit": null,
+    "decision": null,
+    "signed_at": null,
+    "findings": null
+  },
+  "required_review": [
+    "ownership and transitive privileges",
+    "RLS and identity boundary",
+    "rollback and reinstall",
+    "HTTP cross-tenant behavior",
+    "synthetic versus managed Auth",
+    "residual risks and approval scope"
+  ]
+}
