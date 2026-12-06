@@ -23,7 +23,7 @@ export function createModulePilot({learning,registry,clock=()=>Date.now(),synthe
   },
   revoke(actor,u){operator(actor);user(u);const g=grants.get(u);if(g)g.revoked=true;return {revoked:true}},
   catalog(u){user(u);return [...modules.values()].map(m=>({id:m.id,engine:m.engine,state:m.state,available:m.state==='PILOT_ADAPTER'&&valid(u)}))},
-  execute(u,id,input){user(u);if(!valid(u))fail('FEATURE_NOT_AUTHORIZED');const m=modules.get(id);if(!m)fail('NOT_FOUND');if(m.state!=='PILOT_ADAPTER')fail('MODULE_HOLD');return dispatch[id].startsWith('content:')?content.execute(u,id,input):dispatch[id].startsWith('accounting:')?accountingModule(id,input):learning[dispatch[id]](u,input)},
+  execute(u,id,input){user(u);if(!valid(u))fail('FEATURE_NOT_AUTHORIZED');const m=modules.get(id);if(!m)fail('NOT_FOUND');if(m.state!=='PILOT_ADAPTER')fail('MODULE_HOLD');if(id==='simulados'&&input!==undefined){if(!input||typeof input!=='object'||Array.isArray(input))fail('INVALID_INPUT');switch(input.action){case 'start':return learning.start(u);case 'answer':return learning.answer(u,input.attemptId,input.ordinal,input.option);case 'finish':return learning.finish(u,input.attemptId);case 'reveal':return learning.reveal(u,input.attemptId);case 'review':return learning.review(u,input.attemptId,input.ordinal);default:fail('INVALID_ACTION')}}return dispatch[id].startsWith('content:')?content.execute(u,id,input):dispatch[id].startsWith('accounting:')?accountingModule(id,input):learning[dispatch[id]](u,input)},
   publish(actor){operator(actor);fail('PUBLICATION_NO_GO')}
  });
 }

@@ -1,7 +1,7 @@
 /** V03–V08 original-content pilot, server-side in-memory only. Never a production Auth or publication path. */
 import {randomUUID} from 'node:crypto';
 export function createLearningPilot({bank,clock=()=>Date.now(),syntheticOnly=false}){
- if(syntheticOnly!==true||bank?.scope!=='synthetic_ci'||bank?.publication!=='NO_GO'||bank.questoes?.length!==20)throw Error('REFUSE_NON_SYNTHETIC');
+ if(syntheticOnly!==true||bank?.scope!=='synthetic_ci'||bank?.publication!=='NO_GO'||![20,40].includes(bank.questoes?.length))throw Error('REFUSE_NON_SYNTHETIC');
  const questions=structuredClone(bank.questoes), attempts=new Map(), reviews=new Map(), editorial=new Map();
  const duels=new Map();
  const users=new Set(['student-a','student-b']), admins=new Set(['editor-a']);
@@ -37,8 +37,9 @@ export function createLearningPilot({bank,clock=()=>Date.now(),syntheticOnly=fal
    err('INVALID_DUEL_ACTION');
   },
   library(u){student(u);return [{id:'equacao-patrimonial',title:'Equação patrimonial',summary:'Ativo = passivo + patrimônio líquido.',status:'HOLD_EXPERT'},{id:'resultado',title:'Resultado do período',summary:'Em um exercício simplificado, receitas menos despesas determinam o resultado.',status:'HOLD_EXPERT'},{id:'depreciacao-linear',title:'Depreciação linear',summary:'Base depreciável dividida pela vida útil estimada.',status:'HOLD_EXPERT'}]},
-  editorialQueue(u){editor(u);return questions.map(x=>({id:x.id,objectiveId:x.objective_id,state:editorial.get(x.id)?.state??'HOLD_EXPERT'}))},
-  editorialNote(u,id,note){editor(u);if(!questions.some(x=>x.id===id)||typeof note!=='string'||!note.trim()||note.length>1000)err('INVALID_NOTE');editorial.set(id,{state:'HOLD_EXPERT',note:note.trim()});return {state:'HOLD_EXPERT'}},
+  editorialQueue(u){editor(u);return questions.map(x=>({id:x.id,objectiveId:x.objective_id,state:'HOLD_EXPERT',revision:editorial.get(x.id)?.length??0}))},
+  editorialHistory(u,id){editor(u);if(!questions.some(x=>x.id===id))err('OBJECT_NOT_FOUND');return structuredClone(editorial.get(id)??[])},
+  editorialNote(u,id,note){editor(u);if(!questions.some(x=>x.id===id)||typeof note!=='string'||!note.trim()||note.length>1000)err('INVALID_NOTE');const history=editorial.get(id)??[];history.push({revision:history.length+1,actor:u,note:note.trim(),at:clock()});editorial.set(id,history);return {state:'HOLD_EXPERT'}},
   publish(u){editor(u);err('PUBLICATION_NO_GO')}
  };
 }

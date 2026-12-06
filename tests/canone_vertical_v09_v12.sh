@@ -4,7 +4,7 @@ cd "$(dirname "$0")/.."
 for key in DATABASE_URL SUPABASE_DB_URL SUPABASE_DB_PASSWORD SUPABASE_SERVICE_ROLE_KEY CANONE_PG_DSN CANONE_SUPABASE_URL; do
  [[ -z "${!key:-}" ]] || { echo REFUSE_VERTICAL_REMOTE_ENV; exit 2; }
 done
-node --test tests/p0_module_entitlements_pilot.test.mjs tests/p0_accounting_engine.test.mjs tests/p0_adaptive_practice.test.mjs tests/p0_content_experiences.test.mjs tests/p0_module_http_pilot.test.mjs
+node --test tests/p0_module_entitlements_pilot.test.mjs tests/p0_accounting_engine.test.mjs tests/p0_adaptive_practice.test.mjs tests/p0_content_experiences.test.mjs tests/p0_module_http_pilot.test.mjs tests/i04_i05_expanded_http.test.mjs
 python3 - <<'PY'
 import csv,json
 from pathlib import Path
