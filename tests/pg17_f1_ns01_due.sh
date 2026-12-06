@@ -1424,6 +1424,54 @@ END $probe$;
 ROLLBACK;
 SQL
 echo PASS_F1_A_EXAM_START_SEGREGATED_OWNER
+# A4: segregated finish owner; no gabarito or answer writes.
+pg <<'SQL'
+BEGIN;
+SET LOCAL search_path=pg_catalog;
+CREATE ROLE canone_exam_finish_owner_ci NOLOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS NOCREATEROLE NOCREATEDB NOREPLICATION;
+GRANT USAGE ON SCHEMA canone_ops,canone_learning,auth TO canone_exam_finish_owner_ci;
+GRANT EXECUTE ON FUNCTION auth.uid() TO canone_exam_finish_owner_ci;
+GRANT SELECT ON canone_learning.exam_attempt TO canone_exam_finish_owner_ci;
+GRANT UPDATE(status,finished_at) ON canone_learning.exam_attempt TO canone_exam_finish_owner_ci;
+CREATE POLICY f1_finish_read ON canone_learning.exam_attempt FOR SELECT TO canone_exam_finish_owner_ci USING(user_id=(SELECT auth.uid()));
+CREATE POLICY f1_finish_write ON canone_learning.exam_attempt FOR UPDATE TO canone_exam_finish_owner_ci USING(user_id=(SELECT auth.uid())) WITH CHECK(user_id=(SELECT auth.uid()));
+ALTER FUNCTION canone_ops.exam_finish(uuid) OWNER TO canone_exam_finish_owner_ci;
+DO $owner$ BEGIN
+ IF NOT EXISTS(SELECT 1 FROM pg_proc p JOIN pg_roles r ON r.oid=p.proowner WHERE p.oid='canone_ops.exam_finish(uuid)'::regprocedure AND p.prosecdef AND r.rolname='canone_exam_finish_owner_ci' AND NOT(r.rolsuper OR r.rolbypassrls OR r.rolcanlogin OR r.rolinherit OR r.rolcreaterole OR r.rolcreatedb OR r.rolreplication)) THEN RAISE EXCEPTION 'F1_FINISH_OWNER_UNSAFE'; END IF;
+ IF pg_has_role('service_role','canone_exam_finish_owner_ci','MEMBER') OR pg_has_role('authenticated','canone_exam_finish_owner_ci','MEMBER') OR pg_has_role('anon','canone_exam_finish_owner_ci','MEMBER') THEN RAISE EXCEPTION 'F1_FINISH_OWNER_MEMBERSHIP'; END IF;
+ IF has_any_column_privilege('canone_exam_finish_owner_ci','canone_learning.answer_key_entry','SELECT') OR has_any_column_privilege('canone_exam_finish_owner_ci','canone_learning.exam_attempt_answer','INSERT,UPDATE') OR has_column_privilege('canone_exam_finish_owner_ci','canone_learning.exam_attempt','correct_count','UPDATE') THEN RAISE EXCEPTION 'F1_FINISH_OWNER_EXCESS_GRANT'; END IF;
+END $owner$;
+INSERT INTO auth.users(id) VALUES ('68686868-6868-4686-8686-686868686868'),('69696969-6969-4696-8696-696969696969');
+SELECT set_config('canone.ci.finish_form',COALESCE((SELECT f.id::text FROM canone_learning.exam_form f JOIN canone_taxonomy.exam_track t ON t.id=f.exam_track_id JOIN canone_taxonomy.exam_edition e ON e.id=t.exam_edition_id JOIN canone_learning.answer_key k ON k.exam_form_id=f.id WHERE e.status='realizada' AND k.status='definitivo' ORDER BY f.id LIMIT 1),''),true);
+SET LOCAL ROLE service_role;
+SELECT set_config('request.jwt.claim.sub','68686868-6868-4686-8686-686868686868',true);
+DO $probe$ DECLARE v_attempt uuid; BEGIN
+ v_attempt:=canone_ops.exam_start(current_setting('canone.ci.finish_form')::uuid);
+ PERFORM set_config('canone.ci.finish_attempt',v_attempt::text,true);
+ BEGIN PERFORM * FROM canone_ops.exam_finish(v_attempt); RAISE EXCEPTION 'F1_FINISH_EMPTY_ALLOWED'; EXCEPTION WHEN SQLSTATE '23514' THEN NULL; END;
+ PERFORM canone_ops.exam_answer(v_attempt,1,'A');
+END $probe$;
+SELECT set_config('request.jwt.claim.sub','69696969-6969-4696-8696-696969696969',true);
+DO $probe$ BEGIN
+ BEGIN PERFORM * FROM canone_ops.exam_finish(current_setting('canone.ci.finish_attempt')::uuid); RAISE EXCEPTION 'F1_FINISH_CROSS_USER_ALLOWED'; EXCEPTION WHEN SQLSTATE '23503' THEN NULL; END;
+END $probe$;
+SELECT set_config('request.jwt.claim.sub','68686868-6868-4686-8686-686868686868',true);
+DO $probe$ DECLARE v record; w record; BEGIN
+ SELECT * INTO v FROM canone_ops.exam_finish(current_setting('canone.ci.finish_attempt')::uuid);
+ SELECT * INTO w FROM canone_ops.exam_finish(current_setting('canone.ci.finish_attempt')::uuid);
+ IF v.answered_count IS DISTINCT FROM 1 OR v IS DISTINCT FROM w THEN RAISE EXCEPTION 'F1_FINISH_IDEMPOTENCE_FAILED'; END IF;
+END $probe$;
+SELECT set_config('request.jwt.claim.sub','',true);
+DO $probe$ BEGIN
+ BEGIN PERFORM * FROM canone_ops.exam_finish(current_setting('canone.ci.finish_attempt')::uuid); RAISE EXCEPTION 'F1_FINISH_ANON_ALLOWED'; EXCEPTION WHEN SQLSTATE '42501' THEN NULL; END;
+END $probe$;
+RESET ROLE;
+DO $probe$ BEGIN
+ IF NOT EXISTS(SELECT 1 FROM canone_learning.exam_attempt WHERE id=current_setting('canone.ci.finish_attempt')::uuid AND status='concluida' AND finished_at IS NOT NULL) THEN RAISE EXCEPTION 'F1_FINISH_STATE_WRONG'; END IF;
+END $probe$;
+ROLLBACK;
+SQL
+echo PASS_F1_A_EXAM_FINISH_SEGREGATED_OWNER
 [[ "$(db "SELECT count(*) FROM auth.users WHERE id IN ('66666666-6666-4666-8666-666666666666','77777777-7777-4777-8777-777777777777');")" == 0 ]] ||
  { echo FAIL_TEST_FIXTURE_PERSISTED;exit 1; }
 echo PASS_F1_NS01_SRS_DUE_CANDIDATE two_users=isolated browser=denied entitlement=revoked limit=bounded
