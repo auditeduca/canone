@@ -1,0 +1,3 @@
+# I03-B/C/D — durable student flow rehearsal
+
+Extends the isolated clone test with two gateway/pool restarts, real HTTP, synthetic Auth, original alpha SQL engines and a previously sealed two-item synthetic form. Verifies interrupted attempt resume through persisted answers, finish, reveal, idempotent SRS receipt, exact per-attempt progress counts and peer denial. The original 20-item bank remains draft/preliminary; never promote its answer key to bypass editorial review. This is not the 26-module persistent application, a dashboard read endpoint, real managed Auth or full SRS scheduling persistence. Run via `bash tests/canone_all_phases.sh all` in the provisioned CI. Production NO_GO.
