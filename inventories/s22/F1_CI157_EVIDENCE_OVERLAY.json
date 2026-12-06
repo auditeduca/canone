@@ -6,10 +6,10 @@
   "scope": "Explicit experimental and structural evidence mapping only; not parity, production migration or independent signoff. Unmapped entries can have older evidence.",
   "counts": {
     "total": 182,
-    "explicit_experimental_links": 124,
-    "without_explicit_link_in_this_overlay": 58,
+    "explicit_experimental_links": 136,
+    "without_explicit_link_in_this_overlay": 46,
     "formally_closed": 0,
-    "pending_review_dispositions": 58
+    "pending_review_dispositions": 46
   },
   "entries": [
     {
@@ -396,13 +396,13 @@
       "name": "learning.check_answer_key_entry",
       "source_sha256": "afe3bfcf96110d778b4bd704191efec553680c640a42e346a382e1fcf76f62cb",
       "baseline_status": "UNPORTED",
-      "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED",
-      "review_disposition": {
-        "status": "HOLD_EVIDENCE_REQUIRED",
-        "next_gate": "Inspect effective historical declaration and implement or justify replacement/exclusion; prove semantics in PG17.",
-        "independent_review_required": true
-      }
+      "experimental_evidence": {
+        "marker": "PASS_F1_BATCH_ANSWER_KEY_VALIDATION_LINEAGE_COMPLETENESS",
+        "ci_url": "https://github.com/auditeduca/canone/actions/runs/47599995871",
+        "commit": "7e5d6e17a22a693cf898b3603fc619a520d40e18",
+        "limitations": "Candidate integrity checks, synthetic privileged transaction; individual branch and restricted runtime role parity pending."
+      },
+      "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
       "id": "functions|018_provas_gabarito.sql|347|learning.project_answer_key_entry",
@@ -424,13 +424,13 @@
       "name": "learning.assert_answer_key_complete",
       "source_sha256": "3ad888582752b5147707dc8091f24bcd629dbd2e30d92dd06835aace98125588",
       "baseline_status": "UNPORTED",
-      "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED",
-      "review_disposition": {
-        "status": "HOLD_EVIDENCE_REQUIRED",
-        "next_gate": "Inspect effective historical declaration and implement or justify replacement/exclusion; prove semantics in PG17.",
-        "independent_review_required": true
-      }
+      "experimental_evidence": {
+        "marker": "PASS_F1_BATCH_ANSWER_KEY_VALIDATION_LINEAGE_COMPLETENESS",
+        "ci_url": "https://github.com/auditeduca/canone/actions/runs/47599995871",
+        "commit": "7e5d6e17a22a693cf898b3603fc619a520d40e18",
+        "limitations": "Candidate integrity checks, synthetic privileged transaction; individual branch and restricted runtime role parity pending."
+      },
+      "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
       "id": "functions|018_provas_gabarito.sql|434|learning.trg_assert_answer_key_complete",
@@ -438,13 +438,13 @@
       "name": "learning.trg_assert_answer_key_complete",
       "source_sha256": "b9f35afa14b12d0639b12aa983653ef21218e8081c3a845118e2df13997d5ccf",
       "baseline_status": "UNPORTED",
-      "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED",
-      "review_disposition": {
-        "status": "HOLD_EVIDENCE_REQUIRED",
-        "next_gate": "Inspect effective historical declaration and implement or justify replacement/exclusion; prove semantics in PG17.",
-        "independent_review_required": true
-      }
+      "experimental_evidence": {
+        "marker": "PASS_F1_BATCH_DEFERRED_COMPLETENESS_CONSTRAINTS",
+        "ci_url": "https://github.com/auditeduca/canone/actions/runs/47599995871",
+        "commit": "7e5d6e17a22a693cf898b3603fc619a520d40e18",
+        "limitations": "Deferred constraint positive and catalog tests; independent negative deferred case and concurrency pending."
+      },
+      "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
       "id": "functions|018_provas_gabarito.sql|445|learning.trg_assert_answer_key_entry_complete",
@@ -452,13 +452,13 @@
       "name": "learning.trg_assert_answer_key_entry_complete",
       "source_sha256": "5547b3149054b5b82bf5124fc069565cf60d078dc99e9452465437dd303179a8",
       "baseline_status": "UNPORTED",
-      "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED",
-      "review_disposition": {
-        "status": "HOLD_EVIDENCE_REQUIRED",
-        "next_gate": "Inspect effective historical declaration and implement or justify replacement/exclusion; prove semantics in PG17.",
-        "independent_review_required": true
-      }
+      "experimental_evidence": {
+        "marker": "PASS_F1_BATCH_DEFERRED_COMPLETENESS_CONSTRAINTS",
+        "ci_url": "https://github.com/auditeduca/canone/actions/runs/47599995871",
+        "commit": "7e5d6e17a22a693cf898b3603fc619a520d40e18",
+        "limitations": "Deferred constraint positive and catalog tests; independent negative deferred case and concurrency pending."
+      },
+      "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
       "id": "functions|018_provas_gabarito.sql|463|learning.check_answer_key_lineage",
@@ -466,13 +466,13 @@
       "name": "learning.check_answer_key_lineage",
       "source_sha256": "486f3683f7fd0372b3dba010d1897cc0e863902154f4536300018b049486bf46",
       "baseline_status": "UNPORTED",
-      "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED",
-      "review_disposition": {
-        "status": "HOLD_EVIDENCE_REQUIRED",
-        "next_gate": "Inspect effective historical declaration and implement or justify replacement/exclusion; prove semantics in PG17.",
-        "independent_review_required": true
-      }
+      "experimental_evidence": {
+        "marker": "PASS_F1_BATCH_ANSWER_KEY_VALIDATION_LINEAGE_COMPLETENESS",
+        "ci_url": "https://github.com/auditeduca/canone/actions/runs/47599995871",
+        "commit": "7e5d6e17a22a693cf898b3603fc619a520d40e18",
+        "limitations": "Candidate integrity checks, synthetic privileged transaction; individual branch and restricted runtime role parity pending."
+      },
+      "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
       "id": "functions|018_provas_gabarito.sql|493|learning.check_exam_track_numbers",
@@ -480,13 +480,13 @@
       "name": "learning.check_exam_track_numbers",
       "source_sha256": "1123b5cec2939c52ecd7b67b5aa66956b659f23bd94ac23532dccbb0e4ec38ab",
       "baseline_status": "UNPORTED",
-      "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED",
-      "review_disposition": {
-        "status": "HOLD_EVIDENCE_REQUIRED",
-        "next_gate": "Inspect effective historical declaration and implement or justify replacement/exclusion; prove semantics in PG17.",
-        "independent_review_required": true
-      }
+      "experimental_evidence": {
+        "marker": "PASS_F1_BATCH_ANSWER_KEY_VALIDATION_LINEAGE_COMPLETENESS",
+        "ci_url": "https://github.com/auditeduca/canone/actions/runs/47599995871",
+        "commit": "7e5d6e17a22a693cf898b3603fc619a520d40e18",
+        "limitations": "Candidate integrity checks, synthetic privileged transaction; individual branch and restricted runtime role parity pending."
+      },
+      "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
       "id": "functions|018_provas_gabarito.sql|536|learning.grade_answer",
@@ -724,13 +724,13 @@
       "name": "learning.check_answer_key_entry",
       "source_sha256": "5e19e12f83495923c3393e77085e23c6d8948ba90b402c1fc1ef157eaa47c69f",
       "baseline_status": "UNPORTED",
-      "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED",
-      "review_disposition": {
-        "status": "HOLD_EVIDENCE_REQUIRED",
-        "next_gate": "Inspect effective historical declaration and implement or justify replacement/exclusion; prove semantics in PG17.",
-        "independent_review_required": true
-      }
+      "experimental_evidence": {
+        "marker": "PASS_F1_BATCH_ANSWER_KEY_VALIDATION_LINEAGE_COMPLETENESS",
+        "ci_url": "https://github.com/auditeduca/canone/actions/runs/47599995871",
+        "commit": "7e5d6e17a22a693cf898b3603fc619a520d40e18",
+        "limitations": "Candidate integrity checks, synthetic privileged transaction; individual branch and restricted runtime role parity pending."
+      },
+      "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
       "id": "functions|026_staff_le_gabarito_default_zero.sql|110|learning.project_answer_key_entry",
@@ -894,13 +894,13 @@
       "name": "trg_check_answer_key_entry",
       "source_sha256": "cb2b01169a7c9795ac8fd5242a13929458a8e3b76906632e537258880b30e4cc",
       "baseline_status": "UNPORTED",
-      "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED",
-      "review_disposition": {
-        "status": "HOLD_EVIDENCE_REQUIRED",
-        "next_gate": "Inspect effective historical declaration and implement or justify replacement/exclusion; prove semantics in PG17.",
-        "independent_review_required": true
-      }
+      "experimental_evidence": {
+        "marker": "PASS_F1_BATCH_ANSWER_KEY_VALIDATION_LINEAGE_COMPLETENESS",
+        "ci_url": "https://github.com/auditeduca/canone/actions/runs/47599995871",
+        "commit": "7e5d6e17a22a693cf898b3603fc619a520d40e18",
+        "limitations": "Candidate integrity checks, synthetic privileged transaction; individual branch and restricted runtime role parity pending."
+      },
+      "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
       "id": "triggers|018_provas_gabarito.sql|373|trg_project_answer_key_entry",
@@ -922,13 +922,13 @@
       "name": "trg_answer_key_completo",
       "source_sha256": "debfb5175bb7cc9e686e99711b52427195dd979540cf793ce38da85138a918fa",
       "baseline_status": "UNPORTED",
-      "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED",
-      "review_disposition": {
-        "status": "HOLD_EVIDENCE_REQUIRED",
-        "next_gate": "Inspect effective historical declaration and implement or justify replacement/exclusion; prove semantics in PG17.",
-        "independent_review_required": true
-      }
+      "experimental_evidence": {
+        "marker": "PASS_F1_BATCH_DEFERRED_COMPLETENESS_CONSTRAINTS",
+        "ci_url": "https://github.com/auditeduca/canone/actions/runs/47599995871",
+        "commit": "7e5d6e17a22a693cf898b3603fc619a520d40e18",
+        "limitations": "Deferred constraint positive and catalog tests; independent negative deferred case and concurrency pending."
+      },
+      "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
       "id": "triggers|018_provas_gabarito.sql|458|trg_answer_key_entry_completo",
@@ -936,13 +936,13 @@
       "name": "trg_answer_key_entry_completo",
       "source_sha256": "75bf2ccc9223f6105ea87d44c6de5713fed062d8c9dc26fa6314815a2b8b23c6",
       "baseline_status": "UNPORTED",
-      "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED",
-      "review_disposition": {
-        "status": "HOLD_EVIDENCE_REQUIRED",
-        "next_gate": "Inspect effective historical declaration and implement or justify replacement/exclusion; prove semantics in PG17.",
-        "independent_review_required": true
-      }
+      "experimental_evidence": {
+        "marker": "PASS_F1_BATCH_DEFERRED_COMPLETENESS_CONSTRAINTS",
+        "ci_url": "https://github.com/auditeduca/canone/actions/runs/47599995871",
+        "commit": "7e5d6e17a22a693cf898b3603fc619a520d40e18",
+        "limitations": "Deferred constraint positive and catalog tests; independent negative deferred case and concurrency pending."
+      },
+      "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
       "id": "triggers|018_provas_gabarito.sql|489|trg_answer_key_lineage",
@@ -950,13 +950,13 @@
       "name": "trg_answer_key_lineage",
       "source_sha256": "2ef3ff3055789fa3e27a9f46c99401295344778bb8fc181e99858dd5168ffd3c",
       "baseline_status": "UNPORTED",
-      "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED",
-      "review_disposition": {
-        "status": "HOLD_EVIDENCE_REQUIRED",
-        "next_gate": "Inspect effective historical declaration and implement or justify replacement/exclusion; prove semantics in PG17.",
-        "independent_review_required": true
-      }
+      "experimental_evidence": {
+        "marker": "PASS_F1_BATCH_ANSWER_KEY_VALIDATION_LINEAGE_COMPLETENESS",
+        "ci_url": "https://github.com/auditeduca/canone/actions/runs/47599995871",
+        "commit": "7e5d6e17a22a693cf898b3603fc619a520d40e18",
+        "limitations": "Candidate integrity checks, synthetic privileged transaction; individual branch and restricted runtime role parity pending."
+      },
+      "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
       "id": "triggers|018_provas_gabarito.sql|524|trg_exam_track_numbers",
@@ -964,13 +964,13 @@
       "name": "trg_exam_track_numbers",
       "source_sha256": "7e3cd229ebcb9e583508262066f8d780c5563ff497fb1ba134a8c756bc434dc7",
       "baseline_status": "UNPORTED",
-      "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED",
-      "review_disposition": {
-        "status": "HOLD_EVIDENCE_REQUIRED",
-        "next_gate": "Inspect effective historical declaration and implement or justify replacement/exclusion; prove semantics in PG17.",
-        "independent_review_required": true
-      }
+      "experimental_evidence": {
+        "marker": "PASS_F1_BATCH_ANSWER_KEY_VALIDATION_LINEAGE_COMPLETENESS",
+        "ci_url": "https://github.com/auditeduca/canone/actions/runs/47599995871",
+        "commit": "7e5d6e17a22a693cf898b3603fc619a520d40e18",
+        "limitations": "Candidate integrity checks, synthetic privileged transaction; individual branch and restricted runtime role parity pending."
+      },
+      "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
       "id": "triggers|021_letra_derivada.sql|86|trg_reconcile_item_correct",
