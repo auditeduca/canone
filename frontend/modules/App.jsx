@@ -2,6 +2,7 @@ import React,{useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {moduleClient} from './client.mjs';
 import './styles.css';
+import {AccountingForms} from './AccountingForms.jsx';
 const names=["Simulados","Flashcards","Mapas Mentais","Contabilidade Ilustrada","Guia de Bolso","Plano de Estudos","Laboratório Contábil","Calculadoras Contábeis","CPC Visual","DRE Interativa","Balanço Patrimonial 3D","Diário e Razão","Auditoria na Prática","Perícia Contábil","Contabilidade Pública","Matemática Financeira","Duelo de Questões","Simulado Adaptativo","Banco de Questões","Glossário Contábil","Podcast de Revisão","Videoaulas Interativas","Casos Práticos","Caderno de Erros","Dashboard de Aprovação","Cânone Offline"];
 export function App(){
  const [token,setToken]=useState(''),[modules,setModules]=useState([]),[selected,setSelected]=useState(null),[result,setResult]=useState(null),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);
@@ -22,6 +23,7 @@ export function App(){
  <p role="status" aria-live="polite">{busy?'Carregando…':message}</p>
  <nav aria-label="Módulos educacionais"><ul>{modules.map((m,i)=><li key={m.id}><button disabled={busy||!m.available} onClick={()=>open(m)}>{names[i]??m.id}</button></li>)}</ul></nav>
  {selected&&<section id="conteudo" tabIndex={-1} aria-label="Resultado do módulo" aria-busy={busy}><h2>{names[modules.findIndex(x=>x.id===selected.id)]??selected.id}</h2>
+ {['calculadoras','matematica'].includes(selected.id)&&<AccountingForms key={selected.id} id={selected.id} busy={busy} result={result} execute={input=>act(async()=>setResult(await api.execute(selected.id,input)))}/>}
  {result?.choices&&Array.isArray(result.choices)?<><p>{result.facts}</p>{result.choices.map((x,i)=><button key={i} disabled={busy} onClick={()=>answer(i)}>{x}</button>)}</>:null}
  {selected.id==='simulados'&&exam&&<div aria-label="Jornada do simulado">
  <p>Respondidas: {Object.keys(answers).length}/{exam.questions.length}</p>

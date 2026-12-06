@@ -2,3 +2,5 @@
 nav button{overflow-wrap:anywhere}pre{max-width:100%}section{min-width:0}main{min-width:0}
 
 fieldset{min-width:0;margin:1rem 0;border:1px solid #536780;border-radius:.5rem;padding:1rem}legend{max-width:100%;overflow-wrap:anywhere;font-weight:600}.option{display:flex;gap:.6rem;align-items:center;min-height:44px}.option input{flex:none}.skip{position:absolute;left:-10000px}.skip:focus{position:static;display:inline-block;padding:.5rem}button{min-height:44px}section:focus-visible{outline:3px solid #1557ac}
+
+.account-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));align-items:end}.account-form label{display:grid;gap:.3rem}.account-form input{width:100%}.account-result{display:grid;grid-template-columns:1fr auto;gap:.5rem;max-width:32rem}.account-result dd{margin:0;font-weight:600;text-align:right}
