@@ -251,6 +251,14 @@ jobs:
           CANONE_CI_PG17_PORT: ${{ job.services.pg17.ports[5432] }}
         run: bash tests/f1_master_integrated.sh pg17
 
+      - name: F2 alpha12 real PG17 transport loss and recovery
+        env:
+          CANONE_CI_PG17_ONLY: "yes"
+          CANONE_SYNTHETIC_TEST_ONLY: "1"
+          CANONE_CI_PG17_CONTAINER: ${{ job.services.pg17.id }}
+          CANONE_CI_PG17_PORT: ${{ job.services.pg17.ports[5432] }}
+        run: node --test tests/f2_pg17_transport.test.mjs
+
       - name: Install pinned Chromium for REAL F3 browser + PG17
         run: |
           python3 -m venv /tmp/canone-f3-py
