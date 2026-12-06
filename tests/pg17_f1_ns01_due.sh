@@ -1205,6 +1205,44 @@ END $rls_remaining$;
 ROLLBACK;
 SQL
 echo PASS_F1_UNIFIED_PROJECTION_CORPUS_PREFLIGHT_PRIVILEGES
+# Final evidence batch: timestamps, actual SQL role, account/subtopic boundary.
+pg <<'SQL'
+BEGIN;
+SET LOCAL search_path=pg_catalog;
+CREATE TEMP TABLE f1_touch_probe(id int primary key, updated_at timestamptz);
+CREATE TRIGGER f1_touch_probe BEFORE UPDATE ON f1_touch_probe FOR EACH ROW EXECUTE FUNCTION canone_ops.touch_updated_at();
+INSERT INTO f1_touch_probe VALUES(1,'2000-01-01');
+UPDATE f1_touch_probe SET updated_at='1999-01-01' WHERE id=1;
+DO $touch$ BEGIN
+ IF NOT EXISTS(SELECT 1 FROM f1_touch_probe WHERE id=1 AND updated_at=CURRENT_TIMESTAMP) THEN RAISE EXCEPTION 'F1_TOUCH_FAILED'; END IF;
+END $touch$;
+CREATE FUNCTION canone_ops.current_role_ci() RETURNS text
+LANGUAGE sql STABLE SECURITY INVOKER SET search_path=pg_catalog AS $role$
+ SELECT current_user::text
+$role$;
+REVOKE ALL ON FUNCTION canone_ops.current_role_ci() FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION canone_ops.current_role_ci() TO service_role;
+SET LOCAL ROLE service_role;
+SELECT set_config('app.current_area','admin',true);
+DO $role_test$ BEGIN
+ IF canone_ops.current_role_ci()<>'service_role' THEN RAISE EXCEPTION 'F1_FORGED_ROLE'; END IF;
+END $role_test$;
+RESET ROLE;
+DO $boundary$
+DECLARE r text; t text;
+BEGIN
+ FOREACH r IN ARRAY ARRAY['anon','authenticated'] LOOP
+ FOREACH t IN ARRAY ARRAY['canone_identity.private_profile','canone_identity.user_role','canone_taxonomy.subtopic'] LOOP
+ IF has_any_column_privilege(r,t,'SELECT') THEN RAISE EXCEPTION 'F1_DIRECT_READ_EXPOSED % %',r,t; END IF;
+ END LOOP;
+ IF has_function_privilege(r,'canone_ops.current_role_ci()','EXECUTE') THEN RAISE EXCEPTION 'F1_ROLE_EXECUTE_EXPOSED'; END IF;
+ END LOOP;
+END $boundary$;
+-- Emit exact signatures, owner and grants for the privileged definer remediation.
+SELECT 'F1_DEFINER_REVIEW|'||p.oid::regprocedure::text||'|'||r.rolname||'|'||COALESCE(p.proacl::text,'DEFAULT') FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace JOIN pg_roles r ON r.oid=p.proowner WHERE p.prosecdef AND n.nspname LIKE 'canone!_%' ESCAPE '!' AND (r.rolsuper OR r.rolbypassrls) ORDER BY 1;
+ROLLBACK;
+SQL
+echo PASS_F1_FINAL_TOUCH_ROLE_DENY_BOUNDARY
 # Macro C/D: automated inventory reconciliation integrity, fail closed on unsupported closure.
 python3 - <<'PY'
 import json, re
