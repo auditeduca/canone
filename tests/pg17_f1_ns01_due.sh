@@ -1239,6 +1239,57 @@ trap - EXIT
 [[ "$(db "SELECT count(*) FROM canone_editorial.source WHERE key='ci-import-b8-verified';")" == 0 ]] || { echo FAIL_B8_SOURCE_RESIDUE;exit 1; }
 echo PASS_F1_B6_ADVISORY_LOCK_TWO_SESSIONS
 echo PASS_F1_B8_SYNTHETIC_BYTES_HASH_LINEAGE
+# B6/B10: full imports against a disposable clone; concurrent callers share one durable receipt.
+# Clone is local to the same disposable PG17 service, never a remote database.
+bclone=canone_b_concurrency_ci
+badmin(){ docker exec "$CANONE_CI_PG17_CONTAINER" psql -X -qAt -U postgres -d postgres -v ON_ERROR_STOP=1 -c "$1"; }
+bpg(){ docker exec -i "$CANONE_CI_PG17_CONTAINER" psql -X -qAt -U postgres -d "$bclone" -v ON_ERROR_STOP=1; }
+bdb(){ docker exec "$CANONE_CI_PG17_CONTAINER" psql -X -qAt -U postgres -d "$bclone" -v ON_ERROR_STOP=1 -c "$1"; }
+[[ "$(badmin "SELECT count(*) FROM pg_database WHERE datname='canone_b_concurrency_ci';")" == 0 ]] || { echo FAIL_B6_DIRTY_CLONE;exit 1; }
+[[ "$(db "SELECT count(*) FROM pg_roles WHERE rolname='canone_intake_owner_ci';")" == 0 ]] || { echo FAIL_B6_DIRTY_ROLE;exit 1; }
+badmin "CREATE DATABASE canone_b_concurrency_ci TEMPLATE canone_alpha7_ci;"
+btmp=$(mktemp -d)
+bcleanup(){
+ badmin "DROP DATABASE canone_b_concurrency_ci WITH (FORCE);" >/dev/null
+ badmin "DROP ROLE IF EXISTS canone_intake_owner_ci;" >/dev/null
+ rm -rf "$btmp"
+}
+trap bcleanup EXIT
+{ cat 'staging/supabase/runtime/014_corpus_intake_import_rehearsal.candidate.sql.txt'; echo COMMIT\;; } | bpg
+batch=$(bdb "SELECT id FROM canone_intake_ci.corpus_batch WHERE source_key='b2-good' AND state='validated';")
+[[ "$batch" =~ ^[0-9a-f-]{36}$ ]] || { echo FAIL_B6_BATCH_ID;exit 1; }
+# First caller holds the import lock in a transaction; second must wait and then replay.
+(
+ bpg <<SQL
+BEGIN;
+SELECT canone_ops.import_corpus_v1_ci('$batch');
+SELECT pg_sleep(5);
+COMMIT;
+SQL
+) >"$btmp/first" 2>&1 &
+bp1=$!
+bseen=no
+for i in $(seq 1 50); do
+ if [[ "$(bdb "SELECT NOT pg_try_advisory_lock(hashtextextended('b2-good',0));")" == t ]]; then bseen=yes;break;fi
+ sleep 0.1
+done
+if [[ "$bseen" != yes ]]; then wait "$bp1" || :;cat "$btmp/first";echo FAIL_B6_IMPORT_LOCK_NOT_OBSERVED;exit 1;fi
+(
+ bdb "SELECT canone_ops.import_corpus_v1_ci('$batch');"
+) >"$btmp/second" 2>&1 &
+bp2=$!
+wait "$bp1" || { cat "$btmp/first";exit 1; }
+wait "$bp2" || { cat "$btmp/second";exit 1; }
+first=$(grep -E '^[0-9a-f-]{36}$' "$btmp/first")
+second=$(grep -E '^[0-9a-f-]{36}$' "$btmp/second")
+[[ "$first" == "$second" && -n "$first" ]] || { echo FAIL_B6_CONCURRENT_FORM_ID;exit 1; }
+[[ "$(bdb "SELECT count(*) FROM canone_intake_ci.import_receipt WHERE source_key='b2-good' AND form_id='$first';")" == 1 ]] || { echo FAIL_B6_RECEIPT_COUNT;exit 1; }
+[[ "$(bdb "SELECT count(*) FROM canone_learning.exam_form_item WHERE exam_form_id='$first';")" == 1 ]] || { echo FAIL_B6_ITEM_COUNT;exit 1; }
+bcleanup
+trap - EXIT
+[[ "$(badmin "SELECT count(*) FROM pg_database WHERE datname='canone_b_concurrency_ci';")" == 0 ]] || { echo FAIL_B10_CLONE_RESIDUE;exit 1; }
+[[ "$(db "SELECT count(*) FROM pg_roles WHERE rolname='canone_intake_owner_ci';")" == 0 ]] || { echo FAIL_B10_ROLE_RESIDUE;exit 1; }
+echo PASS_F1_B6_FULL_CONCURRENT_IMPORT two_sessions=1_receipt
 # Final evidence batch: timestamps, actual SQL role, account/subtopic boundary.
 pg <<'SQL'
 BEGIN;

@@ -269,20 +269,14 @@ jobs:
           CANONE_CI_PG17_ONLY: "yes"
           CANONE_CI_PG17_CONTAINER: ${{ job.services.pg17.id }}
         run: bash tests/pg17_alpha9_entitlement.sh
-      - name: F1 NS01 private SRS due candidate and owner isolation in PG17
-        shell: bash
-        env:
-          CANONE_CI_PG17_ONLY: "yes"
-          CANONE_CI_PG17_CONTAINER: ${{ job.services.pg17.id }}
-        run: bash tests/pg17_f1_ns01_due.sh
-      - name: NS-03 HTTP gateway to real PostgreSQL 17 (synthetic Auth only)
+      - name: F1 A+B integrated database and real HTTP (synthetic Auth only)
         shell: bash
         env:
           CANONE_CI_PG17_ONLY: "yes"
           CANONE_SYNTHETIC_TEST_ONLY: "1"
           CANONE_CI_PG17_CONTAINER: ${{ job.services.pg17.id }}
           CANONE_CI_PG17_PORT: ${{ job.services.pg17.ports[5432] }}
-        run: bash tests/pg17_ns03_http_real_pg.sh
+        run: bash tests/pg17_f1_ab_integrated.sh
 
       - name: Install pinned Chromium for REAL F3 browser + PG17
         run: |
