@@ -10,6 +10,7 @@ python3 tools/ns01_closure_queue.py
 python3 -m unittest discover -s tests -p 'test_ns01_closure_queue.py' -v
 python3 -m unittest discover -s tests -p 'test_f1_accelerator.py' -v
 python3 tools/f1_review_register.py
+python3 tools/f1_successor_reconciliation.py
 python3 -m unittest discover -s tests -p 'test_f1_review_register.py' -v
 python3 scripts/canone_f1_accelerator.py
 report=$(mktemp)
