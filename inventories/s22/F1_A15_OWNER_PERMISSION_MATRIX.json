@@ -1,0 +1,652 @@
+{
+  "schema_version": 1,
+  "scope": "PG17_EPHEMERAL_ONLY",
+  "candidate_blob": "d1233cdfca7c401030acf6ad2a0a7ebb47a07be6",
+  "baseline_ci": "https://github.com/auditeduca/canone/actions/runs/47612978505",
+  "roles": [
+    "canone_srs_owner_ci",
+    "canone_entitlement_owner_ci",
+    "canone_exam_start_owner_ci",
+    "canone_exam_finish_owner_ci",
+    "canone_exam_answer_owner_ci",
+    "canone_exam_reveal_owner_ci",
+    "canone_exam_srs_owner_ci"
+  ],
+  "functions": [
+    {
+      "signature": "canone_ops.can_use_feature(uuid,text)",
+      "role": "canone_entitlement_owner_ci"
+    },
+    {
+      "signature": "canone_ops.srs_due_private_ci(uuid,integer)",
+      "role": "canone_srs_owner_ci"
+    },
+    {
+      "signature": "canone_ops.exam_start(uuid)",
+      "role": "canone_exam_start_owner_ci"
+    },
+    {
+      "signature": "canone_ops.exam_finish(uuid)",
+      "role": "canone_exam_finish_owner_ci"
+    },
+    {
+      "signature": "canone_ops.exam_answer(uuid,integer,text)",
+      "role": "canone_exam_answer_owner_ci"
+    },
+    {
+      "signature": "canone_ops.exam_reveal(uuid)",
+      "role": "canone_exam_reveal_owner_ci"
+    },
+    {
+      "signature": "canone_ops.exam_to_srs(uuid,integer)",
+      "role": "canone_exam_srs_owner_ci"
+    }
+  ],
+  "relation_grants": [
+    {
+      "role": "canone_entitlement_owner_ci",
+      "relation": "canone_commerce.entitlement",
+      "privilege": "SELECT",
+      "columns": [
+        "user_id",
+        "feature_key",
+        "source",
+        "revoked_at",
+        "expires_at"
+      ]
+    },
+    {
+      "role": "canone_entitlement_owner_ci",
+      "relation": "canone_commerce.subscription",
+      "privilege": "SELECT",
+      "columns": [
+        "user_id",
+        "plan_id",
+        "status",
+        "current_period_start",
+        "current_period_end",
+        "trial_ends_at"
+      ]
+    },
+    {
+      "role": "canone_entitlement_owner_ci",
+      "relation": "canone_commerce.plan",
+      "privilege": "SELECT",
+      "columns": [
+        "id",
+        "is_active"
+      ]
+    },
+    {
+      "role": "canone_entitlement_owner_ci",
+      "relation": "canone_commerce.plan_feature",
+      "privilege": "SELECT",
+      "columns": [
+        "plan_id",
+        "feature_key",
+        "enabled"
+      ]
+    },
+    {
+      "role": "canone_srs_owner_ci",
+      "relation": "canone_learning.user_item_state",
+      "privilege": "SELECT",
+      "columns": [
+        "user_id",
+        "item_id",
+        "due_at",
+        "state",
+        "stability_days",
+        "is_fragile",
+        "last_grade"
+      ]
+    },
+    {
+      "role": "canone_srs_owner_ci",
+      "relation": "canone_learning.item_subject",
+      "privilege": "SELECT",
+      "columns": [
+        "item_id",
+        "subject_id"
+      ]
+    },
+    {
+      "role": "canone_exam_start_owner_ci",
+      "relation": "canone_learning.exam_form",
+      "privilege": "SELECT",
+      "columns": [
+        "id",
+        "exam_track_id"
+      ]
+    },
+    {
+      "role": "canone_exam_start_owner_ci",
+      "relation": "canone_taxonomy.exam_track",
+      "privilege": "SELECT",
+      "columns": [
+        "id",
+        "exam_edition_id"
+      ]
+    },
+    {
+      "role": "canone_exam_start_owner_ci",
+      "relation": "canone_taxonomy.exam_edition",
+      "privilege": "SELECT",
+      "columns": [
+        "id",
+        "status"
+      ]
+    },
+    {
+      "role": "canone_exam_start_owner_ci",
+      "relation": "canone_learning.answer_key",
+      "privilege": "SELECT",
+      "columns": [
+        "exam_form_id",
+        "status"
+      ]
+    },
+    {
+      "role": "canone_exam_start_owner_ci",
+      "relation": "canone_learning.exam_attempt",
+      "privilege": "INSERT",
+      "columns": [
+        "user_id",
+        "exam_form_id"
+      ]
+    },
+    {
+      "role": "canone_exam_start_owner_ci",
+      "relation": "canone_learning.exam_attempt",
+      "privilege": "SELECT",
+      "columns": [
+        "id",
+        "user_id"
+      ]
+    },
+    {
+      "role": "canone_exam_finish_owner_ci",
+      "relation": "canone_learning.exam_attempt",
+      "privilege": "SELECT",
+      "columns": null
+    },
+    {
+      "role": "canone_exam_finish_owner_ci",
+      "relation": "canone_learning.exam_attempt",
+      "privilege": "UPDATE",
+      "columns": [
+        "status",
+        "finished_at"
+      ]
+    },
+    {
+      "role": "canone_exam_answer_owner_ci",
+      "relation": "canone_learning.exam_attempt",
+      "privilege": "SELECT",
+      "columns": null
+    },
+    {
+      "role": "canone_exam_answer_owner_ci",
+      "relation": "canone_learning.exam_attempt",
+      "privilege": "UPDATE",
+      "columns": [
+        "answered_count",
+        "correct_count",
+        "wrong_count",
+        "annulled_count"
+      ]
+    },
+    {
+      "role": "canone_exam_answer_owner_ci",
+      "relation": "canone_learning.exam_form_item",
+      "privilege": "SELECT",
+      "columns": [
+        "exam_form_id",
+        "ordinal",
+        "item_id"
+      ]
+    },
+    {
+      "role": "canone_exam_answer_owner_ci",
+      "relation": "canone_learning.answer_key",
+      "privilege": "SELECT",
+      "columns": [
+        "id",
+        "exam_form_id",
+        "status"
+      ]
+    },
+    {
+      "role": "canone_exam_answer_owner_ci",
+      "relation": "canone_learning.answer_key_entry",
+      "privilege": "SELECT",
+      "columns": [
+        "answer_key_id",
+        "ordinal",
+        "correct_option",
+        "is_annulled"
+      ]
+    },
+    {
+      "role": "canone_exam_answer_owner_ci",
+      "relation": "canone_learning.exam_attempt_answer",
+      "privilege": "SELECT",
+      "columns": [
+        "attempt_id",
+        "ordinal",
+        "item_id",
+        "chosen_option",
+        "verdict",
+        "answered_at"
+      ]
+    },
+    {
+      "role": "canone_exam_answer_owner_ci",
+      "relation": "canone_learning.exam_attempt_answer",
+      "privilege": "INSERT",
+      "columns": [
+        "attempt_id",
+        "ordinal",
+        "item_id",
+        "chosen_option",
+        "verdict"
+      ]
+    },
+    {
+      "role": "canone_exam_answer_owner_ci",
+      "relation": "canone_learning.exam_attempt_answer",
+      "privilege": "UPDATE",
+      "columns": [
+        "chosen_option",
+        "verdict",
+        "answered_at"
+      ]
+    },
+    {
+      "role": "canone_exam_reveal_owner_ci",
+      "relation": "canone_learning.exam_attempt",
+      "privilege": "SELECT",
+      "columns": null
+    },
+    {
+      "role": "canone_exam_reveal_owner_ci",
+      "relation": "canone_learning.exam_attempt_answer",
+      "privilege": "SELECT",
+      "columns": [
+        "attempt_id",
+        "ordinal",
+        "chosen_option",
+        "verdict"
+      ]
+    },
+    {
+      "role": "canone_exam_reveal_owner_ci",
+      "relation": "canone_learning.answer_key",
+      "privilege": "SELECT",
+      "columns": [
+        "id",
+        "exam_form_id",
+        "status"
+      ]
+    },
+    {
+      "role": "canone_exam_reveal_owner_ci",
+      "relation": "canone_learning.answer_key_entry",
+      "privilege": "SELECT",
+      "columns": [
+        "answer_key_id",
+        "ordinal",
+        "correct_option",
+        "is_annulled"
+      ]
+    },
+    {
+      "role": "canone_exam_srs_owner_ci",
+      "relation": "canone_learning.exam_attempt",
+      "privilege": "SELECT",
+      "columns": null
+    },
+    {
+      "role": "canone_exam_srs_owner_ci",
+      "relation": "canone_learning.exam_attempt",
+      "privilege": "UPDATE",
+      "columns": [
+        "id"
+      ]
+    },
+    {
+      "role": "canone_exam_srs_owner_ci",
+      "relation": "canone_learning.exam_attempt_answer",
+      "privilege": "SELECT",
+      "columns": [
+        "attempt_id",
+        "ordinal",
+        "item_id",
+        "verdict"
+      ]
+    },
+    {
+      "role": "canone_exam_srs_owner_ci",
+      "relation": "canone_learning.exam_review_receipt",
+      "privilege": "SELECT",
+      "columns": [
+        "attempt_id",
+        "ordinal",
+        "review_event_id",
+        "user_id"
+      ]
+    },
+    {
+      "role": "canone_exam_srs_owner_ci",
+      "relation": "canone_learning.exam_review_receipt",
+      "privilege": "INSERT",
+      "columns": [
+        "attempt_id",
+        "ordinal",
+        "review_event_id",
+        "user_id"
+      ]
+    },
+    {
+      "role": "canone_exam_srs_owner_ci",
+      "relation": "canone_learning.review_event",
+      "privilege": "SELECT",
+      "columns": [
+        "id",
+        "user_id"
+      ]
+    },
+    {
+      "role": "canone_exam_srs_owner_ci",
+      "relation": "canone_learning.review_event",
+      "privilege": "INSERT",
+      "columns": [
+        "user_id",
+        "item_id",
+        "grade",
+        "basis",
+        "correct",
+        "algorithm_version"
+      ]
+    },
+    {
+      "role": "canone_exam_srs_owner_ci",
+      "relation": "canone_learning.user_item_state",
+      "privilege": "SELECT",
+      "columns": [
+        "user_id",
+        "item_id",
+        "state",
+        "stability_days",
+        "difficulty",
+        "due_at",
+        "last_review_at",
+        "last_grade",
+        "last_interval_days",
+        "repetitions",
+        "lapses",
+        "fragile_streak",
+        "algorithm_version"
+      ]
+    },
+    {
+      "role": "canone_exam_srs_owner_ci",
+      "relation": "canone_learning.user_item_state",
+      "privilege": "INSERT",
+      "columns": [
+        "user_id",
+        "item_id",
+        "state",
+        "stability_days",
+        "difficulty",
+        "due_at",
+        "last_review_at",
+        "last_grade",
+        "last_interval_days",
+        "repetitions",
+        "lapses",
+        "algorithm_version"
+      ]
+    },
+    {
+      "role": "canone_exam_srs_owner_ci",
+      "relation": "canone_learning.user_item_state",
+      "privilege": "UPDATE",
+      "columns": [
+        "state",
+        "stability_days",
+        "difficulty",
+        "due_at",
+        "last_review_at",
+        "last_grade",
+        "last_interval_days",
+        "repetitions",
+        "lapses",
+        "fragile_streak",
+        "algorithm_version"
+      ]
+    }
+  ],
+  "policies": [
+    {
+      "name": "f1_ent_owner",
+      "relation": "canone_commerce.entitlement",
+      "operation": "SELECT",
+      "role": "canone_entitlement_owner_ci"
+    },
+    {
+      "name": "f1_sub_owner",
+      "relation": "canone_commerce.subscription",
+      "operation": "SELECT",
+      "role": "canone_entitlement_owner_ci"
+    },
+    {
+      "name": "f1_plan_owner",
+      "relation": "canone_commerce.plan",
+      "operation": "SELECT",
+      "role": "canone_entitlement_owner_ci"
+    },
+    {
+      "name": "f1_feature_owner",
+      "relation": "canone_commerce.plan_feature",
+      "operation": "SELECT",
+      "role": "canone_entitlement_owner_ci"
+    },
+    {
+      "name": "f1_srs_owner_read",
+      "relation": "canone_learning.user_item_state",
+      "operation": "SELECT",
+      "role": "canone_srs_owner_ci"
+    },
+    {
+      "name": "f1_srs_subject_read",
+      "relation": "canone_learning.item_subject",
+      "operation": "SELECT",
+      "role": "canone_srs_owner_ci"
+    },
+    {
+      "name": "f1_start_form",
+      "relation": "canone_learning.exam_form",
+      "operation": "SELECT",
+      "role": "canone_exam_start_owner_ci"
+    },
+    {
+      "name": "f1_start_track",
+      "relation": "canone_taxonomy.exam_track",
+      "operation": "SELECT",
+      "role": "canone_exam_start_owner_ci"
+    },
+    {
+      "name": "f1_start_edition",
+      "relation": "canone_taxonomy.exam_edition",
+      "operation": "SELECT",
+      "role": "canone_exam_start_owner_ci"
+    },
+    {
+      "name": "f1_start_key",
+      "relation": "canone_learning.answer_key",
+      "operation": "SELECT",
+      "role": "canone_exam_start_owner_ci"
+    },
+    {
+      "name": "f1_start_attempt_insert",
+      "relation": "canone_learning.exam_attempt",
+      "operation": "INSERT",
+      "role": "canone_exam_start_owner_ci"
+    },
+    {
+      "name": "f1_start_attempt_read",
+      "relation": "canone_learning.exam_attempt",
+      "operation": "SELECT",
+      "role": "canone_exam_start_owner_ci"
+    },
+    {
+      "name": "f1_finish_read",
+      "relation": "canone_learning.exam_attempt",
+      "operation": "SELECT",
+      "role": "canone_exam_finish_owner_ci"
+    },
+    {
+      "name": "f1_finish_write",
+      "relation": "canone_learning.exam_attempt",
+      "operation": "UPDATE",
+      "role": "canone_exam_finish_owner_ci"
+    },
+    {
+      "name": "f1_answer_attempt_read",
+      "relation": "canone_learning.exam_attempt",
+      "operation": "SELECT",
+      "role": "canone_exam_answer_owner_ci"
+    },
+    {
+      "name": "f1_answer_attempt_write",
+      "relation": "canone_learning.exam_attempt",
+      "operation": "UPDATE",
+      "role": "canone_exam_answer_owner_ci"
+    },
+    {
+      "name": "f1_answer_form",
+      "relation": "canone_learning.exam_form_item",
+      "operation": "SELECT",
+      "role": "canone_exam_answer_owner_ci"
+    },
+    {
+      "name": "f1_answer_key",
+      "relation": "canone_learning.answer_key",
+      "operation": "SELECT",
+      "role": "canone_exam_answer_owner_ci"
+    },
+    {
+      "name": "f1_answer_entry",
+      "relation": "canone_learning.answer_key_entry",
+      "operation": "SELECT",
+      "role": "canone_exam_answer_owner_ci"
+    },
+    {
+      "name": "f1_answer_read",
+      "relation": "canone_learning.exam_attempt_answer",
+      "operation": "SELECT",
+      "role": "canone_exam_answer_owner_ci"
+    },
+    {
+      "name": "f1_answer_insert",
+      "relation": "canone_learning.exam_attempt_answer",
+      "operation": "INSERT",
+      "role": "canone_exam_answer_owner_ci"
+    },
+    {
+      "name": "f1_answer_update",
+      "relation": "canone_learning.exam_attempt_answer",
+      "operation": "UPDATE",
+      "role": "canone_exam_answer_owner_ci"
+    },
+    {
+      "name": "f1_reveal_attempt",
+      "relation": "canone_learning.exam_attempt",
+      "operation": "SELECT",
+      "role": "canone_exam_reveal_owner_ci"
+    },
+    {
+      "name": "f1_reveal_answer",
+      "relation": "canone_learning.exam_attempt_answer",
+      "operation": "SELECT",
+      "role": "canone_exam_reveal_owner_ci"
+    },
+    {
+      "name": "f1_reveal_key",
+      "relation": "canone_learning.answer_key",
+      "operation": "SELECT",
+      "role": "canone_exam_reveal_owner_ci"
+    },
+    {
+      "name": "f1_reveal_entry",
+      "relation": "canone_learning.answer_key_entry",
+      "operation": "SELECT",
+      "role": "canone_exam_reveal_owner_ci"
+    },
+    {
+      "name": "f1_srs_material_attempt",
+      "relation": "canone_learning.exam_attempt",
+      "operation": "SELECT",
+      "role": "canone_exam_srs_owner_ci"
+    },
+    {
+      "name": "f1_srs_material_lock",
+      "relation": "canone_learning.exam_attempt",
+      "operation": "UPDATE",
+      "role": "canone_exam_srs_owner_ci"
+    },
+    {
+      "name": "f1_srs_material_answer",
+      "relation": "canone_learning.exam_attempt_answer",
+      "operation": "SELECT",
+      "role": "canone_exam_srs_owner_ci"
+    },
+    {
+      "name": "f1_srs_material_receipt_read",
+      "relation": "canone_learning.exam_review_receipt",
+      "operation": "SELECT",
+      "role": "canone_exam_srs_owner_ci"
+    },
+    {
+      "name": "f1_srs_material_receipt_insert",
+      "relation": "canone_learning.exam_review_receipt",
+      "operation": "INSERT",
+      "role": "canone_exam_srs_owner_ci"
+    },
+    {
+      "name": "f1_srs_material_event_read",
+      "relation": "canone_learning.review_event",
+      "operation": "SELECT",
+      "role": "canone_exam_srs_owner_ci"
+    },
+    {
+      "name": "f1_srs_material_event_insert",
+      "relation": "canone_learning.review_event",
+      "operation": "INSERT",
+      "role": "canone_exam_srs_owner_ci"
+    },
+    {
+      "name": "f1_srs_material_state_read",
+      "relation": "canone_learning.user_item_state",
+      "operation": "SELECT",
+      "role": "canone_exam_srs_owner_ci"
+    },
+    {
+      "name": "f1_srs_material_state_insert",
+      "relation": "canone_learning.user_item_state",
+      "operation": "INSERT",
+      "role": "canone_exam_srs_owner_ci"
+    },
+    {
+      "name": "f1_srs_material_state_update",
+      "relation": "canone_learning.user_item_state",
+      "operation": "UPDATE",
+      "role": "canone_exam_srs_owner_ci"
+    }
+  ],
+  "limitations": [
+    "Expected privileges from candidate, checked against effective column ACLs in isolated rehearsal.",
+    "Schema and function grants remain separately enforced by A8/A10/A14; no production authorization."
+  ]
+}

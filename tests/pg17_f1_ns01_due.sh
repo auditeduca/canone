@@ -1994,6 +1994,8 @@ a13_check_reversed(){
 for cycle in 1 2; do
  pg < 'staging/supabase/runtime/012_owner_install_rehearsal.candidate.sql.txt'
  a13_check_installed
+ pg < 'tests/sql/f1_a15_owner_permissions_ephemeral.sql'
+ echo PASS_F1_A15_EFFECTIVE_COLUMN_MATRIX
  # A second install over active owners must fail and leave the installation intact.
  if pg < 'staging/supabase/runtime/012_owner_install_rehearsal.candidate.sql.txt' >/tmp/canone-a13-duplicate.log 2>&1; then echo FAIL_A13_DUPLICATE_INSTALL; exit 1; fi
  a13_check_installed
