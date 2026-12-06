@@ -371,6 +371,67 @@ RESET ROLE;
 ROLLBACK;
 SQL
 echo PASS_F1_BATCH_ROLE_RESOLUTION
+# F1-E2a: grade derivation and subject mastery; private disposable candidates.
+pg <<'SQL'
+BEGIN;
+SET LOCAL search_path=pg_catalog;
+CREATE FUNCTION canone_learning.derive_grade_ci(p_basis canone_learning.review_basis,p_correct boolean,p_declared canone_learning.review_grade)
+RETURNS canone_learning.review_grade LANGUAGE plpgsql IMMUTABLE SECURITY INVOKER SET search_path=pg_catalog AS $grade$
+BEGIN
+ IF p_basis='autodeclarado' AND p_correct IS NULL AND p_declared IS NOT NULL THEN RETURN p_declared; END IF;
+ IF p_basis='sistema' AND p_correct IS NOT NULL THEN
+ RETURN CASE WHEN p_correct THEN 'facil'::canone_learning.review_grade ELSE 'errei'::canone_learning.review_grade END;
+ END IF;
+ RAISE EXCEPTION 'F1_INVALID_GRADE_BASIS' USING ERRCODE='23514';
+END $grade$;
+CREATE FUNCTION canone_learning.refresh_mastery_ci(p_user uuid,p_subject uuid) RETURNS void
+LANGUAGE sql VOLATILE SECURITY INVOKER SET search_path=pg_catalog AS $mastery$
+ INSERT INTO canone_learning.mastery(user_id,subject_id,items_seen,items_mastered,items_fragile,items_unseen,correct_answers,total_answers,confidence)
+ SELECT p_user,p_subject,count(*) FILTER(WHERE state<>'nova'),
+ count(*) FILTER(WHERE state='revisao' AND stability>=21),count(*) FILTER(WHERE fragile),
+ count(*) FILTER(WHERE state='nova'),coalesce(sum(right_n),0),coalesce(sum(total_n),0),
+ round(0.6*count(*) FILTER(WHERE state='revisao' AND stability>=21)::numeric/greatest(1,count(*) FILTER(WHERE state<>'nova'))
+ +0.4*coalesce(sum(right_n),0)::numeric/greatest(1,coalesce(sum(total_n),0)),3)
+ FROM (
+ SELECT coalesce(s.state,'nova') state,coalesce(s.stability_days,0) stability,coalesce(s.is_fragile,false) fragile,
+ (SELECT count(*) FROM canone_learning.review_event e WHERE e.item_id=i.item_id AND e.user_id=p_user AND e.basis='sistema' AND e.correct) right_n,
+ (SELECT count(*) FROM canone_learning.review_event e WHERE e.item_id=i.item_id AND e.user_id=p_user AND e.basis='sistema') total_n
+ FROM canone_learning.item_subject i LEFT JOIN canone_learning.user_item_state s ON s.item_id=i.item_id AND s.user_id=p_user
+ WHERE i.subject_id=p_subject
+ ) x
+ ON CONFLICT(user_id,subject_id) DO UPDATE SET items_seen=excluded.items_seen,items_mastered=excluded.items_mastered,
+ items_fragile=excluded.items_fragile,items_unseen=excluded.items_unseen,correct_answers=excluded.correct_answers,total_answers=excluded.total_answers,confidence=excluded.confidence,updated_at=now()
+$mastery$;
+REVOKE ALL ON FUNCTION canone_learning.derive_grade_ci(canone_learning.review_basis,boolean,canone_learning.review_grade),canone_learning.refresh_mastery_ci(uuid,uuid) FROM PUBLIC,anon,authenticated,service_role;
+DO $grade_tests$
+BEGIN
+ IF canone_learning.derive_grade_ci('sistema',true,'errei')<>'facil' OR canone_learning.derive_grade_ci('sistema',false,'facil')<>'errei'
+ OR canone_learning.derive_grade_ci('autodeclarado',NULL,'esforco')<>'esforco'
+ OR canone_learning.derive_grade_ci('autodeclarado',NULL,'naosei')<>'naosei' THEN RAISE EXCEPTION 'F1_GRADE_MISMATCH'; END IF;
+ BEGIN PERFORM canone_learning.derive_grade_ci('sistema',NULL,NULL); RAISE EXCEPTION 'F1_NULL_SYSTEM_CORRECT'; EXCEPTION WHEN check_violation THEN NULL; END;
+ BEGIN PERFORM canone_learning.derive_grade_ci('autodeclarado',true,'facil'); RAISE EXCEPTION 'F1_MIXED_BASIS_ALLOWED'; EXCEPTION WHEN check_violation THEN NULL; END;
+END $grade_tests$;
+INSERT INTO auth.users(id) VALUES ('f1111111-1111-4111-8111-111111111111'),('f2222222-2222-4222-8222-222222222222');
+INSERT INTO canone_taxonomy.knowledge_area(key,label) VALUES ('f1-e2-ci','Synthetic area');
+INSERT INTO canone_taxonomy.subject(id,key,label,area_key) VALUES ('f3333333-3333-4333-8333-333333333333','f1-e2-ci','Synthetic subject','f1-e2-ci');
+INSERT INTO canone_learning.item_subject(item_id,subject_id) VALUES
+ ('00000000-0000-4000-8000-000000000011','f3333333-3333-4333-8333-333333333333'),
+ ('00000000-0000-4000-8000-000000000012','f3333333-3333-4333-8333-333333333333');
+INSERT INTO canone_learning.user_item_state(user_id,item_id,state,stability_days) VALUES ('f1111111-1111-4111-8111-111111111111','00000000-0000-4000-8000-000000000011','revisao',25);
+INSERT INTO canone_learning.review_event(user_id,item_id,grade,basis,correct) VALUES
+ ('f1111111-1111-4111-8111-111111111111','00000000-0000-4000-8000-000000000011','facil','sistema',true),
+ ('f1111111-1111-4111-8111-111111111111','00000000-0000-4000-8000-000000000011','errei','sistema',false),
+ ('f1111111-1111-4111-8111-111111111111','00000000-0000-4000-8000-000000000011','esforco','autodeclarado',NULL),
+ ('f2222222-2222-4222-8222-222222222222','00000000-0000-4000-8000-000000000011','facil','sistema',true);
+SELECT canone_learning.refresh_mastery_ci('f1111111-1111-4111-8111-111111111111','f3333333-3333-4333-8333-333333333333');
+SELECT canone_learning.refresh_mastery_ci('f1111111-1111-4111-8111-111111111111','f3333333-3333-4333-8333-333333333333');
+DO $mastery_tests$
+BEGIN
+ IF NOT EXISTS (SELECT 1 FROM canone_learning.mastery WHERE user_id='f1111111-1111-4111-8111-111111111111' AND subject_id='f3333333-3333-4333-8333-333333333333' AND items_seen=1 AND items_mastered=1 AND items_unseen=1 AND total_answers=2 AND correct_answers=1 AND confidence=0.800 AND accuracy=50) THEN RAISE EXCEPTION 'F1_MASTERY_AGGREGATION'; END IF;
+END $mastery_tests$;
+ROLLBACK;
+SQL
+echo PASS_F1_BATCH_GRADE_AND_MASTERY
 for role in authenticated anon;do
  if db "SET ROLE $role; SELECT * FROM canone_ops.srs_due_private_ci();" >/tmp/canone-f1-ns01-denial 2>&1;then
   echo "FAIL_BROWSER_SQL_EXECUTE_EXPOSED_$role";exit 1
