@@ -1,0 +1,154 @@
+-- F1-B: synthetic-only guarded setup; caller must complete transaction.
+-- Never deploy or import real acervo. Includes B1/B2 synthetic probes.
+BEGIN;
+SET LOCAL search_path=pg_catalog;
+DO $b_guard$ BEGIN
+ IF current_database() NOT IN ('canone_alpha7_ci','canone_b_concurrency_ci') OR current_setting('server_version_num')::integer NOT BETWEEN 170000 AND 179999 OR to_regclass('canone_control.migration_catalog') IS NOT NULL THEN RAISE EXCEPTION 'REFUSE_B_NON_EPHEMERAL'; END IF;
+END $b_guard$;
+CREATE FUNCTION canone_ops.validate_corpus_v1_ci(p jsonb) RETURNS integer
+LANGUAGE plpgsql IMMUTABLE SECURITY INVOKER SET search_path=pg_catalog AS $v$
+DECLARE q jsonb; opts jsonb; n integer; ord integer; seen integer[]:=ARRAY[]::integer[]; k text; val jsonb;
+BEGIN
+ IF jsonb_typeof(p) IS DISTINCT FROM 'object' OR p->>'schema_version' IS DISTINCT FROM '1' OR p->>'scope' IS DISTINCT FROM 'synthetic_ci' OR COALESCE(p->>'id','') !~ '^[a-zA-Z0-9_-]{1,120}$' OR COALESCE(p->>'ano','') !~ '^(19|20)[0-9]{2}$' OR COALESCE(p->>'edicao','') !~ '^[1-9][0-9]?$' OR COALESCE(p->>'tipo_prova','') !~ '^T[0-9]{2}$' OR COALESCE(p->>'exam_type','') !~ '^[A-Za-z0-9_-]{1,40}$' OR COALESCE(btrim(p->>'banca'),'')='' OR COALESCE(p->>'gabarito_type','') NOT IN ('definitive','preliminary') OR jsonb_typeof(p->'questoes') IS DISTINCT FROM 'array' OR COALESCE(p->>'source_sha256','') !~ '^[a-f0-9]{64}$' OR p->>'rights_status' IS DISTINCT FROM 'synthetic_only' THEN
+ RAISE EXCEPTION 'B1_INVALID_ENVELOPE' USING ERRCODE='22023';
+ END IF;
+ n:=jsonb_array_length(p->'questoes');
+ IF n NOT BETWEEN 1 AND 100 OR octet_length(p::text)>2000000 THEN RAISE EXCEPTION 'B1_SIZE' USING ERRCODE='22023'; END IF;
+ FOR q IN SELECT value FROM jsonb_array_elements(p->'questoes') LOOP
+ IF jsonb_typeof(q) IS DISTINCT FROM 'object' OR COALESCE(q->>'numero','') !~ '^[1-9][0-9]{0,2}$' OR jsonb_typeof(q->'enunciado') IS DISTINCT FROM 'string' OR COALESCE(btrim(q->>'enunciado'),'')='' OR jsonb_typeof(q->'alternativas') IS DISTINCT FROM 'object' OR NOT(q ? 'gabarito') THEN RAISE EXCEPTION 'B1_QUESTION_SHAPE' USING ERRCODE='22023'; END IF;
+ ord:=(q->>'numero')::integer;
+ IF ord>n OR ord=ANY(seen) THEN RAISE EXCEPTION 'B1_ORDINAL' USING ERRCODE='22023'; END IF;
+ seen:=array_append(seen,ord);
+ opts:=q->'alternativas';
+ IF (SELECT count(*) FROM jsonb_object_keys(opts)) NOT BETWEEN 2 AND 5 THEN RAISE EXCEPTION 'B1_OPTIONS_COUNT' USING ERRCODE='22023'; END IF;
+ FOR k,val IN SELECT key,value FROM jsonb_each(opts) LOOP
+ IF k !~ '^[A-E]$' OR jsonb_typeof(val) IS DISTINCT FROM 'string' OR btrim(val#>>'{}')='' THEN RAISE EXCEPTION 'B1_OPTION' USING ERRCODE='22023'; END IF;
+ END LOOP;
+ -- Missing/blank answer never implies annulment; require explicit marker.
+ IF q->>'gabarito' IS NULL OR (q->>'gabarito'<>'*' AND NOT(opts ? (q->>'gabarito'))) THEN RAISE EXCEPTION 'B1_ANSWER' USING ERRCODE='22023'; END IF;
+ END LOOP;
+ RETURN n;
+END $v$;
+REVOKE ALL ON FUNCTION canone_ops.validate_corpus_v1_ci(jsonb) FROM PUBLIC,anon,authenticated,service_role;
+DO $test$
+DECLARE p jsonb; bad jsonb; n integer:=0;
+BEGIN
+ p:=jsonb_build_object('schema_version',1,'scope','synthetic_ci','id','b1-ci','ano',2026,'edicao',1,'tipo_prova','T01','exam_type','Suf','banca','Synthetic','gabarito_type','definitive','source_sha256',repeat('a',64),'rights_status','synthetic_only','questoes',jsonb_build_array(jsonb_build_object('numero',1,'enunciado','Synthetic question','alternativas',jsonb_build_object('A','One','B','Two'),'gabarito','A')));
+ IF canone_ops.validate_corpus_v1_ci(p)<>1 OR canone_ops.validate_corpus_v1_ci(jsonb_set(p,'{questoes,0,gabarito}','"*"'))<>1 THEN RAISE EXCEPTION 'B1_VALID_REJECTED'; END IF;
+ FOR bad IN SELECT x FROM unnest(ARRAY[p-'source_sha256',p-'rights_status',jsonb_set(p,'{scope}','"real"'),jsonb_set(p,'{questoes,0,numero}','2'),jsonb_set(p,'{questoes,0,enunciado}','" "'),jsonb_set(p,'{questoes,0,gabarito}','"Z"'),jsonb_set(p,'{questoes,0,gabarito}','null'),jsonb_set(p,'{questoes,0,alternativas}','{"A":"One","Z":"Two"}'),jsonb_set(p,'{questoes}', '[]'),p || jsonb_build_object('questoes',(p->'questoes')||(p->'questoes'))]) AS u(x) LOOP
+ BEGIN PERFORM canone_ops.validate_corpus_v1_ci(bad); RAISE EXCEPTION 'B1_INVALID_ACCEPTED'; EXCEPTION WHEN SQLSTATE '22023' THEN n:=n+1; END;
+ END LOOP;
+ IF n<>10 THEN RAISE EXCEPTION 'B1_NEGATIVE_COUNT'; END IF;
+END $test$;
+-- B2: isolated intake, no publication or domain mutations.
+CREATE SCHEMA canone_intake_ci;
+REVOKE ALL ON SCHEMA canone_intake_ci FROM PUBLIC,anon,authenticated,service_role;
+CREATE TABLE canone_intake_ci.corpus_batch(
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ source_key text NOT NULL CHECK(length(source_key) BETWEEN 1 AND 120),
+ source_sha256 text NOT NULL CHECK(source_sha256 ~ '^[a-f0-9]{64}$'),
+ payload jsonb NOT NULL CHECK(jsonb_typeof(payload)='object'),
+ state text NOT NULL DEFAULT 'quarantine' CHECK(state IN ('quarantine','validated','rejected')),
+ rejection_code text,
+ created_at timestamptz NOT NULL DEFAULT now(),
+ CHECK((state='rejected')=(rejection_code IS NOT NULL)),
+ UNIQUE(source_key,source_sha256)
+);
+ALTER TABLE canone_intake_ci.corpus_batch ENABLE ROW LEVEL SECURITY;
+ALTER TABLE canone_intake_ci.corpus_batch FORCE ROW LEVEL SECURITY;
+REVOKE ALL ON canone_intake_ci.corpus_batch FROM PUBLIC,anon,authenticated,service_role;
+CREATE ROLE canone_intake_owner_ci NOLOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOREPLICATION;
+GRANT USAGE ON SCHEMA canone_intake_ci,canone_ops TO canone_intake_owner_ci;
+GRANT EXECUTE ON FUNCTION canone_ops.validate_corpus_v1_ci(jsonb) TO canone_intake_owner_ci;
+GRANT INSERT(source_key,source_sha256,payload),SELECT(id,source_key,source_sha256,payload,state,rejection_code),UPDATE(state,rejection_code) ON canone_intake_ci.corpus_batch TO canone_intake_owner_ci;
+CREATE POLICY b2_intake_insert ON canone_intake_ci.corpus_batch FOR INSERT TO canone_intake_owner_ci WITH CHECK(state='quarantine' AND rejection_code IS NULL);
+CREATE POLICY b2_intake_read ON canone_intake_ci.corpus_batch FOR SELECT TO canone_intake_owner_ci USING(true);
+CREATE POLICY b2_intake_transition ON canone_intake_ci.corpus_batch FOR UPDATE TO canone_intake_owner_ci USING(state='quarantine') WITH CHECK(state IN ('validated','rejected'));
+CREATE FUNCTION canone_ops.stage_corpus_ci(p jsonb) RETURNS uuid LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog AS $stage$
+DECLARE v_id uuid; v_error text;
+BEGIN
+ IF jsonb_typeof(p) IS DISTINCT FROM 'object' OR COALESCE(p->>'id','') !~ '^[a-zA-Z0-9_-]{1,120}$' OR COALESCE(p->>'source_sha256','') !~ '^[a-f0-9]{64}$' OR octet_length(p::text)>2000000 THEN RAISE EXCEPTION 'B2_UNSAFE_ENVELOPE' USING ERRCODE='22023'; END IF;
+ INSERT INTO canone_intake_ci.corpus_batch(source_key,source_sha256,payload) VALUES(p->>'id',p->>'source_sha256',p) RETURNING id INTO v_id;
+ BEGIN
+ PERFORM canone_ops.validate_corpus_v1_ci(p);
+ EXCEPTION WHEN SQLSTATE '22023' THEN GET STACKED DIAGNOSTICS v_error=MESSAGE_TEXT;
+ END;
+ UPDATE canone_intake_ci.corpus_batch SET state=CASE WHEN v_error IS NULL THEN 'validated' ELSE 'rejected' END,rejection_code=v_error WHERE id=v_id;
+ RETURN v_id;
+END $stage$;
+REVOKE ALL ON FUNCTION canone_ops.stage_corpus_ci(jsonb) FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION canone_ops.stage_corpus_ci(jsonb) TO canone_intake_owner_ci;
+SET LOCAL ROLE canone_intake_owner_ci;
+DO $b2$
+DECLARE p jsonb; good uuid; bad uuid;
+BEGIN
+ p:=jsonb_build_object('schema_version',1,'scope','synthetic_ci','id','b2-good','ano',2026,'edicao',1,'tipo_prova','T01','exam_type','Suf','banca','Synthetic','gabarito_type','definitive','source_sha256',repeat('b',64),'rights_status','synthetic_only','questoes',jsonb_build_array(jsonb_build_object('numero',1,'enunciado','Synthetic question','alternativas',jsonb_build_object('A','One','B','Two'),'gabarito','A')));
+ good:=canone_ops.stage_corpus_ci(p);
+ bad:=canone_ops.stage_corpus_ci(jsonb_set(jsonb_set(p,'{id}','"b2-bad"'),'{questoes,0,gabarito}','null'));
+ IF NOT EXISTS(SELECT 1 FROM canone_intake_ci.corpus_batch WHERE id=good AND state='validated' AND rejection_code IS NULL) OR NOT EXISTS(SELECT 1 FROM canone_intake_ci.corpus_batch WHERE id=bad AND state='rejected' AND rejection_code='B1_ANSWER') THEN RAISE EXCEPTION 'B2_STATE_WRONG'; END IF;
+ BEGIN PERFORM canone_ops.stage_corpus_ci(p-'source_sha256'); RAISE EXCEPTION 'B2_UNSAFE_ACCEPTED'; EXCEPTION WHEN SQLSTATE '22023' THEN NULL; END;
+ UPDATE canone_intake_ci.corpus_batch SET state='validated',rejection_code=NULL WHERE id=bad;
+ IF FOUND THEN RAISE EXCEPTION 'B2_REJECTED_REOPENED'; END IF;
+END $b2$;
+RESET ROLE;
+DO $b2_acl$
+DECLARE r text;
+BEGIN
+ FOREACH r IN ARRAY ARRAY['anon','authenticated','service_role'] LOOP
+ IF has_schema_privilege(r,'canone_intake_ci','USAGE') OR has_any_column_privilege(r,'canone_intake_ci.corpus_batch','SELECT,INSERT,UPDATE') OR has_function_privilege(r,'canone_ops.stage_corpus_ci(jsonb)','EXECUTE') OR pg_has_role(r,'canone_intake_owner_ci','MEMBER') THEN RAISE EXCEPTION 'B2_EXPOSED %',r; END IF;
+ END LOOP;
+ IF EXISTS(SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname IN ('canone_learning','canone_editorial','canone_taxonomy') AND c.relkind IN ('r','p') AND (has_any_column_privilege('canone_intake_owner_ci',c.oid,'INSERT,UPDATE') OR has_table_privilege('canone_intake_owner_ci',c.oid,'DELETE,TRUNCATE'))) THEN RAISE EXCEPTION 'B2_DOMAIN_WRITE'; END IF;
+END $b2_acl$;
+-- B3-B8: atomic synthetic import into actual domain relations, not publication.
+RESET ROLE;
+CREATE TABLE canone_intake_ci.import_receipt(
+ batch_id uuid PRIMARY KEY REFERENCES canone_intake_ci.corpus_batch(id),
+ source_key text NOT NULL UNIQUE,
+ payload jsonb NOT NULL,
+ form_id uuid NOT NULL UNIQUE REFERENCES canone_learning.exam_form(id)
+);
+ALTER TABLE canone_intake_ci.import_receipt ENABLE ROW LEVEL SECURITY;
+ALTER TABLE canone_intake_ci.import_receipt FORCE ROW LEVEL SECURITY;
+REVOKE ALL ON canone_intake_ci.import_receipt FROM PUBLIC,anon,authenticated,service_role;
+CREATE FUNCTION canone_ops.import_corpus_v1_ci(p_batch uuid) RETURNS uuid
+LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog AS $import$
+DECLARE b canone_intake_ci.corpus_batch%ROWTYPE; old canone_intake_ci.import_receipt%ROWTYPE;
+ src uuid; ed uuid; tr uuid; fm uuid; ct uuid; cv uuid; ci uuid; ver uuid; it uuid; ak uuid;
+ q jsonb; k text; body text; n integer; ord integer;
+BEGIN
+ SELECT * INTO STRICT b FROM canone_intake_ci.corpus_batch WHERE id=p_batch;
+ IF b.state<>'validated' THEN RAISE EXCEPTION 'B3_NOT_VALIDATED' USING ERRCODE='22023'; END IF;
+ n:=canone_ops.validate_corpus_v1_ci(b.payload);
+ IF b.payload->>'id' IS DISTINCT FROM b.source_key OR b.payload->>'source_sha256' IS DISTINCT FROM b.source_sha256 THEN RAISE EXCEPTION 'B8_PROVENANCE_MISMATCH' USING ERRCODE='22023'; END IF;
+ PERFORM pg_advisory_xact_lock(hashtextextended(b.source_key,0));
+ SELECT * INTO old FROM canone_intake_ci.import_receipt WHERE source_key=b.source_key;
+ IF FOUND THEN
+ IF old.payload IS DISTINCT FROM b.payload THEN RAISE EXCEPTION 'B4_PAYLOAD_CONFLICT' USING ERRCODE='23505'; END IF;
+ RETURN old.form_id;
+ END IF;
+ INSERT INTO canone_editorial.source(key,kind,title,content_sha256,notes) VALUES('ci-import-'||b.source_key,'interno','Synthetic CI source',b.source_sha256,'Synthetic only; no publication rights') RETURNING id INTO src;
+ INSERT INTO canone_taxonomy.exam_edition(code,label,edition_number,year,application_date,question_count,passing_score,status) VALUES('ci-import-'||b.source_key,'Synthetic CI edition',(b.payload->>'edicao')::int,(b.payload->>'ano')::int,make_date((b.payload->>'ano')::int,1,1),n,1,'realizada') RETURNING id INTO ed;
+ INSERT INTO canone_taxonomy.exam_track(exam_edition_id,track_code,specialty_code,label,question_count,passing_score) VALUES(ed,CASE WHEN lower(b.payload->>'exam_type')='suf' THEN 'suficiencia' ELSE 'eqt' END,CASE WHEN lower(b.payload->>'exam_type')='suf' THEN NULL ELSE upper(b.payload->>'exam_type') END,'Synthetic CI track',n,NULL) RETURNING id INTO tr;
+ INSERT INTO canone_learning.exam_form(exam_track_id,form_code,form_label,source_id) VALUES(tr,b.payload->>'tipo_prova','Synthetic CI form',src) RETURNING id INTO fm;
+ INSERT INTO canone_editorial.content_type(key,label,family,requires_verification) VALUES('ci-import-'||b.source_key,'Synthetic CI questions','avaliacao',false) RETURNING id INTO ct;
+ INSERT INTO canone_editorial.content_type_version(content_type_id,version) VALUES(ct,1) RETURNING id INTO cv;
+ FOR q IN SELECT value FROM jsonb_array_elements(b.payload->'questoes') ORDER BY (value->>'numero')::int LOOP
+ ord:=(q->>'numero')::int;
+ INSERT INTO canone_editorial.content_item(content_type_id,content_type_version_id,key,state,title) VALUES(ct,cv,b.source_key||'-'||ord,'rascunho',q->>'enunciado') RETURNING id INTO ci;
+ INSERT INTO canone_editorial.content_item_version(content_item_id,version,payload) VALUES(ci,1,q) RETURNING id INTO ver;
+ UPDATE canone_editorial.content_item SET current_version_id=ver WHERE id=ci;
+ INSERT INTO canone_learning.item(content_item_id,content_type_key,kind) VALUES(ci,'ci-import-'||b.source_key,'questao') RETURNING id INTO it;
+ FOR k,body IN SELECT key,value FROM jsonb_each_text(q->'alternativas') LOOP
+ INSERT INTO canone_learning.item_option(item_id,ordinal,body,is_correct,ordinal_pos) VALUES(it,k,body,k=q->>'gabarito',ascii(k)-64);
+ END LOOP;
+ INSERT INTO canone_learning.exam_form_item(exam_form_id,ordinal,item_id) VALUES(fm,ord,it);
+ END LOOP;
+ -- Keep the synthetic key preliminary regardless of requested status: no release.
+ INSERT INTO canone_learning.answer_key(exam_form_id,status,source_id,extraction) VALUES(fm,'preliminar',src,jsonb_build_object('scope','synthetic_ci','requested_status',b.payload->>'gabarito_type')) RETURNING id INTO ak;
+ FOR q IN SELECT value FROM jsonb_array_elements(b.payload->'questoes') LOOP
+ INSERT INTO canone_learning.answer_key_entry(answer_key_id,ordinal,correct_option,is_annulled) VALUES(ak,(q->>'numero')::int,NULLIF(q->>'gabarito','*'),q->>'gabarito'='*');
+ END LOOP;
+ INSERT INTO canone_intake_ci.import_receipt VALUES(p_batch,b.source_key,b.payload,fm);
+ RETURN fm;
+END $import$;
+REVOKE ALL ON FUNCTION canone_ops.import_corpus_v1_ci(uuid) FROM PUBLIC,anon,authenticated,service_role;
