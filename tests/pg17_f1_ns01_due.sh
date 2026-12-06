@@ -1059,6 +1059,64 @@ END $minimize$;
 ROLLBACK;
 SQL
 echo PASS_F1_MACRO_PRIVATE_RELATIONS_AND_MINIMIZATION
+# Macro A1: project only the explicitly selected current version; never overwrite official exam items.
+pg <<'SQL'
+BEGIN;
+SET LOCAL search_path=pg_catalog;
+CREATE FUNCTION canone_editorial.sync_learning_projection_ci() RETURNS trigger
+LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog AS $sync$
+DECLARE p jsonb; k text; family_v text; item_v uuid; opts jsonb;
+BEGIN
+ IF NEW.current_version_id IS NULL THEN RETURN NEW; END IF;
+ IF TG_OP='UPDATE' THEN IF NEW.current_version_id IS NOT DISTINCT FROM OLD.current_version_id THEN RETURN NEW; END IF; END IF;
+ SELECT key,family INTO STRICT k,family_v FROM canone_editorial.content_type WHERE id=NEW.content_type_id;
+ IF family_v<>'avaliacao' THEN RETURN NEW; END IF;
+ SELECT payload INTO p FROM canone_editorial.content_item_version WHERE id=NEW.current_version_id AND content_item_id=NEW.id;
+ IF NOT FOUND THEN RAISE EXCEPTION 'F1_VERSION_WRONG_OWNER' USING ERRCODE='23514'; END IF;
+ SELECT id INTO item_v FROM canone_learning.item WHERE content_item_id=NEW.id;
+ IF EXISTS(SELECT 1 FROM canone_learning.exam_form_item WHERE item_id=item_v) THEN RAISE EXCEPTION 'F1_OFFICIAL_ITEM_PROJECTION_HOLD' USING ERRCODE='23514'; END IF;
+ opts:=p->'options';
+ IF jsonb_typeof(opts) IS DISTINCT FROM 'array' OR jsonb_array_length(opts)<2 OR jsonb_array_length(opts)>5 THEN RAISE EXCEPTION 'F1_OPTIONS_SHAPE' USING ERRCODE='23514'; END IF;
+ IF EXISTS(SELECT 1 FROM jsonb_array_elements(opts) v WHERE jsonb_typeof(v)<>'object' OR COALESCE(v->>'ordinal','') NOT IN ('A','B','C','D','E') OR COALESCE(btrim(v->>'body'),'')='' OR jsonb_typeof(v->'correct') IS DISTINCT FROM 'boolean') THEN RAISE EXCEPTION 'F1_OPTION_FIELDS' USING ERRCODE='23514'; END IF;
+ IF (SELECT count(DISTINCT v->>'ordinal') FROM jsonb_array_elements(opts) v)<>jsonb_array_length(opts) OR (SELECT count(*) FROM jsonb_array_elements(opts) v WHERE (v->>'correct')::boolean)<>1 THEN RAISE EXCEPTION 'F1_OPTION_CARDINALITY' USING ERRCODE='23514'; END IF;
+ INSERT INTO canone_learning.item(content_item_id,content_type_key,kind,difficulty)
+ VALUES(NEW.id,k,COALESCE(p->>'kind','questao'),COALESCE((p->>'difficulty')::numeric,2))
+ ON CONFLICT(content_item_id) DO UPDATE SET kind=EXCLUDED.kind,difficulty=EXCLUDED.difficulty,updated_at=now()
+ RETURNING id INTO item_v;
+ DELETE FROM canone_learning.item_option WHERE item_id=item_v;
+ INSERT INTO canone_learning.item_option(item_id,ordinal,body,is_correct,ordinal_pos)
+ SELECT item_v,v->>'ordinal',v->>'body',(v->>'correct')::boolean,n::integer FROM jsonb_array_elements(opts) WITH ORDINALITY AS a(v,n);
+ RETURN NEW;
+END $sync$;
+CREATE FUNCTION canone_learning.require_correct_option_to_publish_ci() RETURNS trigger
+LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog AS $pub$
+BEGIN
+ IF NEW.state='publicado' AND EXISTS(SELECT 1 FROM canone_editorial.content_type WHERE id=NEW.content_type_id AND family='avaliacao') THEN
+ IF (SELECT count(*) FROM canone_learning.item i JOIN canone_learning.item_option o ON o.item_id=i.id WHERE i.content_item_id=NEW.id AND o.is_correct)<>1 THEN RAISE EXCEPTION 'F1_PUBLISH_REQUIRES_CORRECT_OPTION' USING ERRCODE='23514'; END IF;
+ END IF;
+ RETURN NEW;
+END $pub$;
+REVOKE ALL ON FUNCTION canone_editorial.sync_learning_projection_ci(),canone_learning.require_correct_option_to_publish_ci() FROM PUBLIC,anon,authenticated,service_role;
+CREATE TRIGGER f1_ci_sync_current AFTER UPDATE OF current_version_id ON canone_editorial.content_item FOR EACH ROW EXECUTE FUNCTION canone_editorial.sync_learning_projection_ci();
+CREATE TRIGGER f1_ci_publish_option BEFORE INSERT OR UPDATE OF state ON canone_editorial.content_item FOR EACH ROW EXECUTE FUNCTION canone_learning.require_correct_option_to_publish_ci();
+INSERT INTO canone_editorial.content_type(id,key,label,family,requires_verification) VALUES('fe111111-1111-4111-8111-111111111111','f1-projection-test','Synthetic assessment','avaliacao',false);
+INSERT INTO canone_editorial.content_type_version(id,content_type_id,version) VALUES('fe222222-2222-4222-8222-222222222222','fe111111-1111-4111-8111-111111111111',1);
+INSERT INTO canone_editorial.content_item(id,content_type_id,content_type_version_id,key,state,title,updated_at) VALUES('fe333333-3333-4333-8333-333333333333','fe111111-1111-4111-8111-111111111111','fe222222-2222-4222-8222-222222222222','f1-projection-test','rascunho','Synthetic item','2000-01-01');
+DO $negative$ BEGIN
+ BEGIN UPDATE canone_editorial.content_item SET state='publicado' WHERE id='fe333333-3333-4333-8333-333333333333'; RAISE EXCEPTION 'F1_EMPTY_PUBLICATION_ALLOWED'; EXCEPTION WHEN check_violation THEN IF SQLERRM<>'F1_PUBLISH_REQUIRES_CORRECT_OPTION' THEN RAISE; END IF; END;
+END $negative$;
+INSERT INTO canone_editorial.content_item_version(id,content_item_id,version,payload) VALUES
+ ('fe444444-4444-4444-8444-444444444444','fe333333-3333-4333-8333-333333333333',1,'{"kind":"questao","options":[{"ordinal":"A","body":"Synthetic A","correct":true},{"ordinal":"B","body":"Synthetic B","correct":false}]}'),
+ ('fe555555-5555-4555-8555-555555555555','fe333333-3333-4333-8333-333333333333',2,'{"kind":"questao","options":[{"ordinal":"A","body":"Synthetic A","correct":true},{"ordinal":"B","body":"Synthetic B","correct":true}]}');
+UPDATE canone_editorial.content_item SET current_version_id='fe444444-4444-4444-8444-444444444444' WHERE id='fe333333-3333-4333-8333-333333333333';
+DO $check$ BEGIN
+ BEGIN UPDATE canone_editorial.content_item SET current_version_id='fe555555-5555-4555-8555-555555555555' WHERE id='fe333333-3333-4333-8333-333333333333'; RAISE EXCEPTION 'F1_DOUBLE_CORRECT_ALLOWED'; EXCEPTION WHEN check_violation THEN IF SQLERRM<>'F1_OPTION_CARDINALITY' THEN RAISE; END IF; END;
+ IF (SELECT count(*) FROM canone_learning.item i JOIN canone_learning.item_option o ON o.item_id=i.id WHERE i.content_item_id='fe333333-3333-4333-8333-333333333333' AND o.is_correct AND o.ordinal='A')<>1 THEN RAISE EXCEPTION 'F1_PROJECTION_LOST'; END IF;
+END $check$;
+UPDATE canone_editorial.content_item SET state='publicado' WHERE id='fe333333-3333-4333-8333-333333333333';
+ROLLBACK;
+SQL
+echo PASS_F1_MACRO_EDITORIAL_CURRENT_VERSION_PROJECTION
 # Macro C/D: automated inventory reconciliation integrity, fail closed on unsupported closure.
 python3 - <<'PY'
 import json, re
