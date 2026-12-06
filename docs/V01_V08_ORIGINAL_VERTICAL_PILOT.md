@@ -1,0 +1,4 @@
+# V01–V08 — original question vertical pilot
+
+One offline command: `bash tests/canone_vertical_v01_v08.sh`.
+Full CI orchestrator: `bash tests/canone_all_phases.sh all` (requires pre-provisioned disposable PG17). V03 imports 20 original questions and 80 choices using the existing importer, verifies preliminary key, replay, draft status and rollback. V03–V08 also have an independent in-memory server-side functional pilot for attempts, reveal, simplified review schedule, progress, recommendations, three original library summaries and editorial queue/notes. It is NOT connected to the real gateway, React, persistent SRS or managed Auth. Synthetic identities only, never a deployment entrypoint. Positive publication cannot be enabled. Expert review, rights, full curriculum, persistence and UI integration remain HOLD. No new production credentials or routes.

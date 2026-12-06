@@ -1,0 +1,33 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createLearningPilot} from '../gateway/p0-original-learning-pilot.mjs';
+const bank=JSON.parse(readFileSync(new URL('../content/cfc/p0_original_question_bank_v1.json',import.meta.url),'utf8'));
+test('V03–V08 original pilot: full attempt, review, dashboard, plan, library and editorial hold',()=>{
+ let now=0;const p=createLearningPilot({bank,syntheticOnly:true,clock:()=>now});
+ const a=p.start('student-a').id;
+ const catalog=p.catalog('student-a');assert.equal(catalog.length,20);
+ assert(!JSON.stringify(catalog).includes('gabarito'));assert(!JSON.stringify(catalog).includes('explicacao'));
+ assert.throws(()=>p.reveal('student-a',a),/REVEAL_BEFORE_FINISH/);
+ assert.throws(()=>p.finish('student-a',a),/INCOMPLETE_ATTEMPT/);
+ assert.throws(()=>p.answer('student-b',a,1,'A'),/OBJECT_NOT_FOUND/);
+ for(const q of bank.questoes)p.answer('student-a',a,q.numero,q.numero===1?'B':q.gabarito);
+ assert.deepEqual(p.finish('student-a',a),{total:20,correct:19});
+ assert.equal(p.reveal('student-a',a).length,20);
+ assert.throws(()=>p.answer('student-a',a,1,'A'),/ATTEMPT_CLOSED/);
+ const rev=p.review('student-a',a,1);assert.equal(p.review('student-a',a,1).id,rev.id);
+ assert.equal(p.due('student-a').length,0);now=86400000;assert.equal(p.due('student-a').length,1);assert.equal(p.due('student-b').length,0);
+ assert.deepEqual(p.progress('student-a'),{attempts:1,answered:20,correct:19,reviews:1});
+ assert.equal(p.progress('student-b').attempts,0);
+ assert.equal(p.plan('student-a')[0].objectiveId,bank.questoes[0].objective_id);
+ assert.equal(p.library('student-a').length,3);
+ assert.throws(()=>p.editorialQueue('student-a'),/FORBIDDEN/);
+ assert.equal(p.editorialQueue('editor-a').length,20);
+ assert.equal(p.editorialNote('editor-a',bank.questoes[0].id,'Revisar premissa').state,'HOLD_EXPERT');
+ assert.throws(()=>p.publish('editor-a'),/PUBLICATION_NO_GO/);
+});
+test('pilot refuses unspecified synthetic mode and unknown identity',()=>{
+ assert.throws(()=>createLearningPilot({bank}),/REFUSE_NON_SYNTHETIC/);
+ const p=createLearningPilot({bank,syntheticOnly:true});
+ assert.throws(()=>p.catalog('unknown'),/FORBIDDEN/);
+});

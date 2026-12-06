@@ -71,10 +71,12 @@ if [[ "$scope" == offline || "$scope" == all ]]; then
  run F6 f6
  run F7 f7
  run F8 f8
+ run V01_V08 bash tests/canone_vertical_v01_v08.sh
 fi
 if [[ "$scope" == pg17 || "$scope" == all ]]; then
  run F1_PG17 bash tests/f1_master_integrated.sh pg17
  run F2_PG17 node --test tests/f2_pg17_transport.test.mjs
+ run V03_PG17 bash tests/p0_original_import_pg17.sh
 fi
 python3 - "$tmp/results" "$scope" <<'PY'
 import json,sys,os
