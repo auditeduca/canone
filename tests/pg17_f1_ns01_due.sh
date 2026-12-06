@@ -229,6 +229,88 @@ END $expiry$;
 ROLLBACK;
 SQL
 echo PASS_F1_BATCH_OPTION_UNIQUENESS_AND_SUPPORT_EXPIRY
+# F1-D: editorial publication / state transition candidates, rolled back.
+pg <<'SQL'
+BEGIN;
+SET LOCAL search_path=pg_catalog;
+CREATE FUNCTION canone_editorial.enforce_state_transition_ci() RETURNS trigger
+LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog AS $transition$
+DECLARE family_key text; requirement text;
+BEGIN
+ IF NEW.state IS NOT DISTINCT FROM OLD.state THEN RETURN NEW; END IF;
+ SELECT family INTO STRICT family_key FROM canone_editorial.content_type WHERE id=NEW.content_type_id;
+ SELECT requires INTO requirement FROM canone_editorial.state_transition
+ WHERE family=family_key AND from_state=OLD.state AND to_state=NEW.state;
+ IF NOT FOUND THEN RAISE EXCEPTION 'F1_TRANSITION_NOT_ALLOWED' USING ERRCODE='23514'; END IF;
+ IF requirement='verificacao_vigente' AND NOT EXISTS (
+ SELECT 1 FROM canone_editorial.verification WHERE content_item_id=NEW.id
+ AND state='verificada' AND (valid_until IS NULL OR valid_until>now())
+ ) THEN RAISE EXCEPTION 'F1_TRANSITION_REQUIRES_VERIFICATION' USING ERRCODE='23514'; END IF;
+ INSERT INTO canone_editorial.content_revision(content_item_id,version_id,from_state,to_state,actor_id)
+ VALUES(NEW.id,NEW.current_version_id,OLD.state,NEW.state,auth.uid());
+ RETURN NEW;
+END $transition$;
+CREATE FUNCTION canone_editorial.enforce_verification_on_publish_ci() RETURNS trigger
+LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog AS $publish$
+DECLARE required boolean;
+BEGIN
+ IF NEW.state<>'publicado' THEN RETURN NEW; END IF;
+ IF TG_OP='UPDATE' THEN
+  IF OLD.state='publicado' AND NEW.content_type_id=OLD.content_type_id THEN RETURN NEW; END IF;
+ END IF;
+ SELECT requires_verification INTO STRICT required FROM canone_editorial.content_type WHERE id=NEW.content_type_id;
+ IF required AND NOT EXISTS (SELECT 1 FROM canone_editorial.verification
+ WHERE content_item_id=NEW.id AND state='verificada' AND (valid_until IS NULL OR valid_until>now()))
+ THEN RAISE EXCEPTION 'F1_PUBLICATION_REQUIRES_VERIFICATION' USING ERRCODE='23514'; END IF;
+ NEW.published_at:=now();
+ RETURN NEW;
+END $publish$;
+REVOKE ALL ON FUNCTION canone_editorial.enforce_state_transition_ci(),canone_editorial.enforce_verification_on_publish_ci() FROM PUBLIC,anon,authenticated,service_role;
+CREATE TRIGGER f1_ci_transition BEFORE UPDATE OF state ON canone_editorial.content_item
+ FOR EACH ROW EXECUTE FUNCTION canone_editorial.enforce_state_transition_ci();
+CREATE TRIGGER f1_ci_verification BEFORE INSERT OR UPDATE OF state,content_type_id ON canone_editorial.content_item
+ FOR EACH ROW EXECUTE FUNCTION canone_editorial.enforce_verification_on_publish_ci();
+INSERT INTO canone_editorial.state_definition(family,key,label)
+ VALUES('editorial','f1_ci_draft','Synthetic draft'),('editorial','publicado','Synthetic published')
+ ON CONFLICT(family,key) DO NOTHING;
+INSERT INTO canone_editorial.state_transition(family,from_state,to_state,requires)
+ VALUES('editorial','f1_ci_draft','publicado','verificacao_vigente');
+INSERT INTO canone_editorial.content_type(id,key,label,family,requires_verification)
+ VALUES('d1111111-1111-4111-8111-111111111111','f1-ci-editorial','Synthetic editorial','editorial',true);
+INSERT INTO canone_editorial.content_type_version(id,content_type_id,version)
+ VALUES('d2222222-2222-4222-8222-222222222222','d1111111-1111-4111-8111-111111111111',1);
+INSERT INTO canone_editorial.content_item(id,content_type_id,content_type_version_id,key,state,title)
+ VALUES('d3333333-3333-4333-8333-333333333333','d1111111-1111-4111-8111-111111111111','d2222222-2222-4222-8222-222222222222','f1-ci-draft','f1_ci_draft','Synthetic draft');
+DO $test$
+BEGIN
+ BEGIN
+ UPDATE canone_editorial.content_item SET state='publicado' WHERE id='d3333333-3333-4333-8333-333333333333';
+ RAISE EXCEPTION 'F1_UNVERIFIED_PUBLISH_ALLOWED';
+ EXCEPTION WHEN check_violation THEN NULL; END;
+ BEGIN
+ UPDATE canone_editorial.content_item SET state='unknown' WHERE id='d3333333-3333-4333-8333-333333333333';
+ RAISE EXCEPTION 'F1_UNKNOWN_TRANSITION_ALLOWED';
+ EXCEPTION WHEN check_violation THEN NULL; END;
+END $test$;
+INSERT INTO canone_editorial.verification(content_item_id,state,method,source_quote,valid_until)
+ VALUES('d3333333-3333-4333-8333-333333333333','verificada','manual','Synthetic evidence',now()-interval '1 day');
+DO $expired$
+BEGIN
+ BEGIN
+ UPDATE canone_editorial.content_item SET state='publicado' WHERE id='d3333333-3333-4333-8333-333333333333';
+ RAISE EXCEPTION 'F1_EXPIRED_VERIFICATION_ALLOWED';
+ EXCEPTION WHEN check_violation THEN NULL; END;
+END $expired$;
+UPDATE canone_editorial.verification SET valid_until=now()+interval '1 day' WHERE content_item_id='d3333333-3333-4333-8333-333333333333';
+UPDATE canone_editorial.content_item SET state='publicado' WHERE id='d3333333-3333-4333-8333-333333333333';
+DO $positive$
+BEGIN
+ IF NOT EXISTS (SELECT 1 FROM canone_editorial.content_item WHERE id='d3333333-3333-4333-8333-333333333333' AND state='publicado' AND published_at IS NOT NULL) THEN RAISE EXCEPTION 'F1_VALID_PUBLICATION_FAILED'; END IF;
+ IF (SELECT count(*) FROM canone_editorial.content_revision WHERE content_item_id='d3333333-3333-4333-8333-333333333333' AND to_state='publicado')<>1 THEN RAISE EXCEPTION 'F1_TRANSITION_AUDIT_MISSING'; END IF;
+END $positive$;
+ROLLBACK;
+SQL
+echo PASS_F1_BATCH_EDITORIAL_TRANSITION_PUBLICATION
 for role in authenticated anon;do
  if db "SET ROLE $role; SELECT * FROM canone_ops.srs_due_private_ci();" >/tmp/canone-f1-ns01-denial 2>&1;then
   echo "FAIL_BROWSER_SQL_EXECUTE_EXPOSED_$role";exit 1
