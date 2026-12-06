@@ -126,6 +126,8 @@ export function makePgExecutor({ pool }) {
     }
     const client = await pool.connect();
     let begun = false;
+    let discard = false;
+    let committing = false;
     try {
       await client.query('BEGIN'); begun = true;
       await client.query("SET LOCAL statement_timeout = '4500ms'");
@@ -137,7 +139,8 @@ export function makePgExecutor({ pool }) {
         'SELECT canone_ops.can_use_feature($1::uuid,$2::text) AS allowed', [userId, featureKey]);
       if (authz.rows?.[0]?.allowed !== true) throw new GatewayError(403, 'FEATURE_NOT_AUTHORIZED');
       const result = await client.query(SQL[method], args);
-      await client.query('COMMIT'); begun = false;
+      committing = true;
+      await client.query('COMMIT'); begun = false; committing = false;
       if (method === 'exam_catalog' || method === 'exam_history' || method === 'srs_due_private_ci') return {rows:result.rows ?? []};
       if (method === 'exam_questions') {
         if (!result.rows?.[0]?.form) throw new GatewayError(404,'OBJECT_NOT_FOUND');
@@ -152,12 +155,14 @@ export function makePgExecutor({ pool }) {
       if (method === 'exam_finish') return result.rows?.[0] ?? null;
       return { id: result.rows?.[0]?.id ?? null };
     } catch (err) {
-      if (begun) { try { await client.query('ROLLBACK'); } catch { /* discard connection below */ } }
+      // BEGIN or COMMIT failure leaves the connection or transaction outcome uncertain.
+      if (!begun || committing) discard = true;
+      if (begun) { try { await client.query('ROLLBACK'); } catch { discard = true; } }
       if (err instanceof GatewayError) throw err;
       if (err?.code === '42501') throw new GatewayError(403, 'FORBIDDEN');
       if (err?.code === '23503') throw new GatewayError(404, 'OBJECT_NOT_FOUND');
       if (err?.code === '23514') throw new GatewayError(409, 'ACTION_NOT_ALLOWED');
       throw new GatewayError(503, 'DATABASE_UNAVAILABLE');
-    } finally { client.release(); }
+    } finally { client.release(discard ? true : undefined); }
   };
 }
