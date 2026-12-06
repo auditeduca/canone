@@ -1024,6 +1024,69 @@ END $immutable$;
 ROLLBACK;
 SQL
 echo PASS_F1_BATCH_REVIEW_AUDIT_IMMUTABILITY
+# Macro B: complete restricted exam relation matrix and minimize sensitive owner grants.
+pg <<'SQL'
+BEGIN;
+SET LOCAL search_path=pg_catalog;
+DO $matrix$
+DECLARE relation_name text; p oid; r text;
+BEGIN
+ FOREACH relation_name IN ARRAY ARRAY['canone_taxonomy.exam_track','canone_learning.exam_form','canone_learning.exam_form_item','canone_learning.item','canone_learning.answer_key','canone_learning.answer_key_entry','canone_identity.private_profile','canone_admin.support_access_grant','canone_audit.audit_log'] LOOP
+ p:=to_regclass(relation_name);
+ IF p IS NULL THEN RAISE EXCEPTION 'F1_MISSING_RELATION %',relation_name; END IF;
+ FOREACH r IN ARRAY ARRAY['anon','authenticated'] LOOP
+ IF has_any_column_privilege(r,p,'SELECT,INSERT,UPDATE,REFERENCES') OR has_table_privilege(r,p,'DELETE,TRUNCATE,TRIGGER') THEN RAISE EXCEPTION 'F1_PRIVATE_RELATION_EXPOSED % %',r,relation_name; END IF;
+ END LOOP;
+ END LOOP;
+END $matrix$;
+-- Candidate financial field allowlists. No permanent migration.
+REVOKE SELECT ON canone_commerce.payment,canone_commerce.subscription,canone_commerce.entitlement FROM authenticated;
+GRANT SELECT(id,user_id,amount_cents,currency,status,paid_at,created_at) ON canone_commerce.payment TO authenticated;
+GRANT SELECT(id,user_id,plan_id,status,current_period_start,current_period_end,cancel_at_period_end,cancelled_at,trial_ends_at) ON canone_commerce.subscription TO authenticated;
+GRANT SELECT(id,user_id,feature_key,source,granted_at,expires_at,revoked_at) ON canone_commerce.entitlement TO authenticated;
+-- Requests must be created by trusted server until server-owned status/deadline derivation exists.
+REVOKE INSERT ON canone_identity.data_request FROM authenticated;
+DO $minimize$
+BEGIN
+ IF has_column_privilege('authenticated','canone_commerce.payment','raw_payload','SELECT')
+ OR has_column_privilege('authenticated','canone_commerce.subscription','provider_ref','SELECT')
+ OR has_column_privilege('authenticated','canone_commerce.entitlement','metadata','SELECT')
+ OR has_any_column_privilege('authenticated','canone_identity.data_request','INSERT') THEN RAISE EXCEPTION 'F1_SENSITIVE_FIELD_BOUNDARY'; END IF;
+ IF NOT has_column_privilege('authenticated','canone_commerce.payment','amount_cents','SELECT')
+ OR NOT has_column_privilege('authenticated','canone_commerce.subscription','status','SELECT')
+ OR NOT has_column_privilege('authenticated','canone_commerce.entitlement','feature_key','SELECT') THEN RAISE EXCEPTION 'F1_SAFE_PROJECTION_MISSING'; END IF;
+END $minimize$;
+ROLLBACK;
+SQL
+echo PASS_F1_MACRO_PRIVATE_RELATIONS_AND_MINIMIZATION
+# Macro C/D: automated inventory reconciliation integrity, fail closed on unsupported closure.
+python3 - <<'PY'
+import json, re
+from pathlib import Path
+from collections import Counter
+base=Path("inventories/s22")
+queue=json.loads((base/"CANONE_NS01_CLOSURE_QUEUE.json").read_text())
+overlay=json.loads((base/"F1_CI157_EVIDENCE_OVERLAY.json").read_text())
+q={x["id"]:x for x in queue["entries"]}
+o={x["id"]:x for x in overlay["entries"]}
+assert len(q)==len(queue["entries"])==len(o)==len(overlay["entries"])==182
+assert q.keys()==o.keys()
+for i,x in o.items():
+    assert x["source_sha256"]==q[i]["source_sha256"]
+    assert re.fullmatch(r"[0-9a-f]{64}",x["source_sha256"])
+    assert x["category"]==q[i]["category"]
+    ev=x.get("experimental_evidence")
+    if ev:
+        assert ev.get("marker") and ev.get("limitations")
+    else:
+        assert x.get("review_disposition",{}).get("status")=="HOLD_EVIDENCE_REQUIRED"
+    if x.get("closure_state")!="OPEN_EVIDENCE_REQUIRED":
+        assert q[i].get("reviewer_signoff") and q[i].get("ci_evidence_url") and q[i].get("decision")
+linked=sum(bool(x.get("experimental_evidence")) for x in o.values())
+assert linked==overlay["counts"]["explicit_experimental_links"]
+assert len(o)-linked==overlay["counts"]["without_explicit_link_in_this_overlay"]
+print("F1_MACRO_EVIDENCE_GATE",json.dumps({"total":len(o),"linked":linked,"pending":dict(Counter(x["category"] for x in o.values() if not x.get("experimental_evidence"))),"formal_closed":sum(bool(x.get("closed_at")) for x in q.values())},sort_keys=True))
+PY
 # F1-H inventory integrity gate, not formal closure. No synthetic signoff.
 python3 - <<'PY'
 import json
