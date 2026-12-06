@@ -100,7 +100,7 @@ export function createGateway({ verifyUser, dbExecutor, featureKey = FEATURE_KEY
     const baseHeaders = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store',
       'x-content-type-options': 'nosniff' };
     try {
-      const action = actionSchema[path];
+      const action = typeof path === 'string' && Object.hasOwn(actionSchema, path) ? actionSchema[path] : undefined;
       if (!action) throw new GatewayError(404, 'NOT_FOUND');
       if (method !== 'POST') throw new GatewayError(405, 'METHOD_NOT_ALLOWED');
       if (!/application\/json(?:\s*;.*)?$/i.test(headers['content-type'] ?? '')) throw new GatewayError(415, 'JSON_REQUIRED');
@@ -108,7 +108,7 @@ export function createGateway({ verifyUser, dbExecutor, featureKey = FEATURE_KEY
       const body = parseBody(rawBody, action.keys);
       const jwt = getBearer(headers);
       const userId = await verifyUser(jwt); // Auth server /auth/v1/user, never local JWT decode.
-      if (!UUID.test(userId)) throw new GatewayError(503, 'AUTH_UNAVAILABLE');
+      if (typeof userId !== 'string' || !UUID.test(userId)) throw new GatewayError(503, 'AUTH_UNAVAILABLE');
       const result = await dbExecutor({ userId, featureKey, method: action.method, args: action.args(body) });
       return { status: 200, headers: baseHeaders, body: { ok: true, data: result } };
     } catch (error) {
@@ -121,13 +121,14 @@ export function createGateway({ verifyUser, dbExecutor, featureKey = FEATURE_KEY
 export function makePgExecutor({ pool }) {
   if (!pool || typeof pool.connect !== 'function') throw new Error('PG_POOL_REQUIRED');
   return async ({ userId, featureKey, method, args }) => {
-    if (!UUID.test(userId) || featureKey !== FEATURE_KEY || !Object.hasOwn(SQL, method)) {
+    if (typeof userId !== 'string' || !UUID.test(userId) || featureKey !== FEATURE_KEY || !Object.hasOwn(SQL, method)) {
       throw new GatewayError(403, 'FORBIDDEN');
     }
     const client = await pool.connect();
     let begun = false;
     let discard = false;
     let committing = false;
+    let committed = false;
     try {
       await client.query('BEGIN'); begun = true;
       await client.query("SET LOCAL statement_timeout = '4500ms'");
@@ -140,7 +141,7 @@ export function makePgExecutor({ pool }) {
       if (authz.rows?.[0]?.allowed !== true) throw new GatewayError(403, 'FEATURE_NOT_AUTHORIZED');
       const result = await client.query(SQL[method], args);
       committing = true;
-      await client.query('COMMIT'); begun = false; committing = false;
+      await client.query('COMMIT'); begun = false; committing = false; committed = true;
       if (method === 'exam_catalog' || method === 'exam_history' || method === 'srs_due_private_ci') return {rows:result.rows ?? []};
       if (method === 'exam_questions') {
         if (!result.rows?.[0]?.form) throw new GatewayError(404,'OBJECT_NOT_FOUND');
@@ -156,7 +157,7 @@ export function makePgExecutor({ pool }) {
       return { id: result.rows?.[0]?.id ?? null };
     } catch (err) {
       // BEGIN or COMMIT failure leaves the connection or transaction outcome uncertain.
-      if (!begun || committing) discard = true;
+      if ((!begun && !committed) || committing) discard = true;
       if (begun) { try { await client.query('ROLLBACK'); } catch { discard = true; } }
       if (err instanceof GatewayError) throw err;
       if (err?.code === '42501') throw new GatewayError(403, 'FORBIDDEN');
