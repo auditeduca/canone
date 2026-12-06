@@ -36,7 +36,7 @@ export function simpleInterest(principal,rateBps,periods){
 }
 export function accountingModule(id,input={}){
  if(!input||typeof input!=='object'||Array.isArray(input))fail('INVALID_INPUT');
- const rows=fixture();
+ const rows=input.entries??fixture();
  switch(id){
  case 'contabilidade-ilustrada': return {entries:rows,explanation:'Cada lançamento possui débito e crédito de igual valor.',...ledger(rows)};
  case 'laboratorio': return ledger(input.entries??rows);
