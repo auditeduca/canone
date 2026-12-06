@@ -1665,6 +1665,23 @@ BEGIN
  IF has_function_privilege('anon',sig,'EXECUTE') OR has_function_privilege('authenticated',sig,'EXECUTE') OR NOT has_function_privilege('service_role',sig,'EXECUTE') THEN RAISE EXCEPTION 'F1_A8_ACL %',sig; END IF;
  END LOOP;
 END $all_owners$;
+-- A10: audit effective ownership, FORCE RLS and absence of public execution.
+DO $a10$
+DECLARE sig text; t text; p oid; owner_id oid; n integer;
+BEGIN
+ FOREACH t IN ARRAY ARRAY['canone_commerce.entitlement','canone_commerce.subscription','canone_commerce.plan','canone_commerce.plan_feature','canone_learning.user_item_state','canone_learning.item_subject','canone_learning.exam_form','canone_taxonomy.exam_track','canone_taxonomy.exam_edition','canone_learning.answer_key','canone_learning.exam_attempt','canone_learning.exam_form_item','canone_learning.answer_key_entry','canone_learning.exam_attempt_answer','canone_learning.exam_review_receipt','canone_learning.review_event'] LOOP
+ IF NOT EXISTS(SELECT 1 FROM pg_class WHERE oid=to_regclass(t) AND relrowsecurity AND relforcerowsecurity) THEN RAISE EXCEPTION 'F1_A10_FORCE_RLS_MISSING %',t; END IF;
+ END LOOP;
+ FOREACH sig IN ARRAY ARRAY['canone_ops.can_use_feature(uuid,text)','canone_ops.srs_due_private_ci(uuid,integer)','canone_ops.exam_start(uuid)','canone_ops.exam_answer(uuid,integer,text)','canone_ops.exam_finish(uuid)','canone_ops.exam_reveal(uuid)','canone_ops.exam_to_srs(uuid,integer)'] LOOP
+ p:=to_regprocedure(sig);
+ SELECT proowner INTO owner_id FROM pg_proc WHERE oid=p;
+ IF EXISTS(SELECT 1 FROM pg_class WHERE relowner=owner_id AND relkind IN ('r','p')) OR EXISTS(SELECT 1 FROM pg_namespace WHERE nspowner=owner_id) THEN RAISE EXCEPTION 'F1_A10_OWNER_DDL_CONTROL %',sig; END IF;
+ IF EXISTS(SELECT 1 FROM pg_proc q,LATERAL aclexplode(COALESCE(q.proacl,acldefault('f',q.proowner))) a WHERE q.oid=p AND a.grantee=0 AND a.privilege_type='EXECUTE') THEN RAISE EXCEPTION 'F1_A10_PUBLIC_EXECUTE %',sig; END IF;
+ IF EXISTS(SELECT 1 FROM pg_auth_members WHERE member=owner_id OR roleid=owner_id) THEN RAISE EXCEPTION 'F1_A10_ROLE_MEMBERSHIP %',sig; END IF;
+ END LOOP;
+ SELECT count(*) INTO n FROM pg_policy WHERE polname IN ('f1_ent_owner','f1_sub_owner','f1_plan_owner','f1_feature_owner','f1_srs_owner_read','f1_srs_subject_read','f1_start_form','f1_start_track','f1_start_edition','f1_start_key','f1_start_attempt_insert','f1_start_attempt_read','f1_finish_read','f1_finish_write','f1_answer_attempt_read','f1_answer_attempt_write','f1_answer_form','f1_answer_key','f1_answer_entry','f1_answer_read','f1_answer_insert','f1_answer_update','f1_reveal_attempt','f1_reveal_answer','f1_reveal_key','f1_reveal_entry','f1_srs_material_attempt','f1_srs_material_lock','f1_srs_material_answer','f1_srs_material_receipt_read','f1_srs_material_receipt_insert','f1_srs_material_event_read','f1_srs_material_event_insert','f1_srs_material_state_read','f1_srs_material_state_insert','f1_srs_material_state_update');
+ IF n<>36 THEN RAISE EXCEPTION 'F1_A10_POLICY_COUNT %',n; END IF;
+END $a10$;
 INSERT INTO auth.users(id) VALUES ('68686868-6868-4686-8686-686868686868'),('69696969-6969-4696-8696-696969696969');
 INSERT INTO canone_commerce.entitlement(user_id,feature_key,source,expires_at) VALUES ('68686868-6868-4686-8686-686868686868','cfc.exam','admin',now()+interval '2 hours');
 SELECT set_config('canone.ci.a8_form',COALESCE((SELECT f.id::text FROM canone_learning.exam_form f JOIN canone_taxonomy.exam_track t ON t.id=f.exam_track_id JOIN canone_taxonomy.exam_edition e ON e.id=t.exam_edition_id JOIN canone_learning.answer_key k ON k.exam_form_id=f.id JOIN canone_learning.answer_key_entry ke ON ke.answer_key_id=k.id AND ke.ordinal=1 AND NOT ke.is_annulled WHERE e.status='realizada' AND k.status='definitivo' ORDER BY f.id LIMIT 1),''),true);
@@ -1700,6 +1717,9 @@ ROLLBACK;
 SQL
 } | pg
 echo PASS_F1_A8_SIMULTANEOUS_SEVEN_OWNERS
+[[ "$(db "SELECT count(*) FROM pg_roles WHERE rolname IN ('canone_srs_owner_ci','canone_entitlement_owner_ci','canone_exam_start_owner_ci','canone_exam_finish_owner_ci','canone_exam_answer_owner_ci','canone_exam_reveal_owner_ci','canone_exam_srs_owner_ci');")" == 0 ]] || { echo FAIL_F1_A10_ROLE_RESIDUE;exit 1; }
+[[ "$(db "SELECT count(*) FROM auth.users WHERE id IN ('68686868-6868-4686-8686-686868686868','69696969-6969-4696-8696-696969696969');")" == 0 ]] || { echo FAIL_F1_A10_FIXTURE_RESIDUE;exit 1; }
+echo PASS_F1_A10_RUNTIME_OWNER_AUDIT roles=7 policies=36 rollback=clean
 [[ "$(db "SELECT count(*) FROM auth.users WHERE id IN ('66666666-6666-4666-8666-666666666666','77777777-7777-4777-8777-777777777777');")" == 0 ]] ||
  { echo FAIL_TEST_FIXTURE_PERSISTED;exit 1; }
 echo PASS_F1_NS01_SRS_DUE_CANDIDATE two_users=isolated browser=denied entitlement=revoked limit=bounded
