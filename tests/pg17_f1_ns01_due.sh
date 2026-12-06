@@ -1974,3 +1974,31 @@ echo PASS_F1_A10_RUNTIME_OWNER_AUDIT roles=7 policies=36 rollback=clean
 [[ "$(db "SELECT count(*) FROM auth.users WHERE id IN ('66666666-6666-4666-8666-666666666666','77777777-7777-4777-8777-777777777777');")" == 0 ]] ||
  { echo FAIL_TEST_FIXTURE_PERSISTED;exit 1; }
 echo PASS_F1_NS01_SRS_DUE_CANDIDATE two_users=isolated browser=denied entitlement=revoked limit=bounded
+
+# A13: committed installation, restart of connection, exact reversal, reinstall.
+a13_baseline=$(db "SELECT p.oid::regprocedure::text||'|'||r.rolname||'|'||COALESCE(p.proacl::text,'NULL') FROM pg_proc p JOIN pg_roles r ON r.oid=p.proowner WHERE p.oid IN ('canone_ops.can_use_feature(uuid,text)'::regprocedure,'canone_ops.srs_due_private_ci(uuid,integer)'::regprocedure,'canone_ops.exam_start(uuid)'::regprocedure,'canone_ops.exam_finish(uuid)'::regprocedure,'canone_ops.exam_answer(uuid,integer,text)'::regprocedure,'canone_ops.exam_reveal(uuid)'::regprocedure,'canone_ops.exam_to_srs(uuid,integer)'::regprocedure) ORDER BY 1;")
+a13_check_installed(){
+ pg <<'SQL'
+DO $a13$ DECLARE n integer; BEGIN
+ SELECT count(*) INTO n FROM pg_proc p JOIN pg_roles r ON r.oid=p.proowner WHERE (p.oid,r.rolname) IN (('canone_ops.can_use_feature(uuid,text)'::regprocedure,'canone_entitlement_owner_ci'),('canone_ops.srs_due_private_ci(uuid,integer)'::regprocedure,'canone_srs_owner_ci'),('canone_ops.exam_start(uuid)'::regprocedure,'canone_exam_start_owner_ci'),('canone_ops.exam_finish(uuid)'::regprocedure,'canone_exam_finish_owner_ci'),('canone_ops.exam_answer(uuid,integer,text)'::regprocedure,'canone_exam_answer_owner_ci'),('canone_ops.exam_reveal(uuid)'::regprocedure,'canone_exam_reveal_owner_ci'),('canone_ops.exam_to_srs(uuid,integer)'::regprocedure,'canone_exam_srs_owner_ci')) AND NOT(r.rolsuper OR r.rolbypassrls OR r.rolcanlogin OR r.rolinherit);
+ IF n<>7 THEN RAISE EXCEPTION 'A13_DURABLE_OWNER_COUNT %',n; END IF;
+ IF (SELECT count(*) FROM canone_owner_install_ci.previous_owner)<>7 THEN RAISE EXCEPTION 'A13_BASELINE_MISSING'; END IF;
+END $a13$;
+SQL
+}
+a13_check_reversed(){
+ [[ "$(db "SELECT p.oid::regprocedure::text||'|'||r.rolname||'|'||COALESCE(p.proacl::text,'NULL') FROM pg_proc p JOIN pg_roles r ON r.oid=p.proowner WHERE p.oid IN ('canone_ops.can_use_feature(uuid,text)'::regprocedure,'canone_ops.srs_due_private_ci(uuid,integer)'::regprocedure,'canone_ops.exam_start(uuid)'::regprocedure,'canone_ops.exam_finish(uuid)'::regprocedure,'canone_ops.exam_answer(uuid,integer,text)'::regprocedure,'canone_ops.exam_reveal(uuid)'::regprocedure,'canone_ops.exam_to_srs(uuid,integer)'::regprocedure) ORDER BY 1;")" == "$a13_baseline" ]] || { echo FAIL_A13_BASELINE_DRIFT; exit 1; }
+ [[ "$(db "SELECT count(*) FROM pg_roles WHERE rolname IN ('canone_entitlement_owner_ci','canone_srs_owner_ci','canone_exam_start_owner_ci','canone_exam_finish_owner_ci','canone_exam_answer_owner_ci','canone_exam_reveal_owner_ci','canone_exam_srs_owner_ci');")" == 0 ]] || { echo FAIL_A13_ROLE_RESIDUE; exit 1; }
+ [[ "$(db "SELECT count(*) FROM pg_namespace WHERE nspname='canone_owner_install_ci';")" == 0 ]] || { echo FAIL_A13_SCHEMA_RESIDUE; exit 1; }
+}
+for cycle in 1 2; do
+ pg < 'staging/supabase/runtime/012_owner_install_rehearsal.candidate.sql.txt'
+ a13_check_installed
+ # A second install over active owners must fail and leave the installation intact.
+ if pg < 'staging/supabase/runtime/012_owner_install_rehearsal.candidate.sql.txt' >/tmp/canone-a13-duplicate.log 2>&1; then echo FAIL_A13_DUPLICATE_INSTALL; exit 1; fi
+ a13_check_installed
+ pg < 'staging/supabase/runtime/013_owner_reversal_rehearsal.candidate.sql.txt'
+ a13_check_reversed
+done
+rm -f /tmp/canone-a13-duplicate.log
+echo PASS_F1_A13_INSTALL_REVERSE_REINSTALL cycles=2 owners=7
