@@ -68,3 +68,31 @@ test('transaction failure never returns uncertain connections to the pool',async
   if(scenario.denied)assert.ok(!statements.includes(SQL.srs_due_private_ci));
  }
 });
+
+test('route whitelist rejects inherited properties before Auth or DB',async()=>{
+ let calls=0;
+ const gw=createGateway({verifyUser:async()=>{calls++;return UID},dbExecutor:async()=>{calls++;return {}}});
+ for(const path of ['constructor','__proto__','toString','hasOwnProperty',null,['/api/v1/srs/due']]){
+  assert.equal((await send(gw,{subjectId:null,limit:10},{path})).status,404);
+ }
+ assert.equal(calls,0);
+});
+test('non-string verified identity is rejected before DB access',async()=>{
+ let calls=0;
+ const gw=createGateway({verifyUser:async()=>[UID],dbExecutor:async()=>{calls++;return {}}});
+ assert.equal((await send(gw,{subjectId:null,limit:10})).status,503);
+ const exec=makePgExecutor({pool:{connect:async()=>{calls++;throw Error('unexpected connection')}}});
+ await assert.rejects(exec({userId:[UID],featureKey:FEATURE_KEY,method:'srs_due_private_ci',args:[null,10]}),e=>e.code==='FORBIDDEN');
+ assert.equal(calls,0);
+});
+test('committed empty read reports not found without discarding a clean connection',async()=>{
+ const statements=[],releases=[];
+ const pool={connect:async()=>({query:async(s)=>{
+  statements.push(s);
+  return {rows:s.includes('can_use_feature')?[{allowed:true}]:[]};
+ },release:arg=>releases.push(arg)})};
+ await assert.rejects(makePgExecutor({pool})({userId:UID,featureKey:FEATURE_KEY,method:'exam_resume',args:[SUBJECT]}),e=>e.code==='OBJECT_NOT_FOUND');
+ assert.ok(statements.includes('COMMIT'));
+ assert.ok(!statements.includes('ROLLBACK'));
+ assert.deepEqual(releases,[undefined]);
+});
