@@ -953,8 +953,7 @@ BEGIN
  RETURN NULL;
 END $reconcile$;
 REVOKE ALL ON FUNCTION canone_learning.assert_official_projection_ci(uuid),canone_learning.reconcile_item_correct_ci() FROM PUBLIC,anon,authenticated,service_role;
--- Probe existing sealed fixture, deliberately corrupting only a temporary copy of the options.
--- Real option mutations are tested below using a synthetic isolated form.
+-- Use the previously proven empty synthetic item 013 and explicit options.
 INSERT INTO canone_taxonomy.exam_edition(id,code,label,edition_number,year,application_date,question_count,passing_score,status)
  VALUES('fc111111-1111-4111-8111-111111111111','f1-projection-ci','Synthetic projection edition',1,2026,'2026-01-01',1,1,'realizada');
 INSERT INTO canone_taxonomy.exam_track(id,exam_edition_id,track_code,label,question_count,passing_score)
@@ -962,29 +961,32 @@ INSERT INTO canone_taxonomy.exam_track(id,exam_edition_id,track_code,label,quest
 INSERT INTO canone_editorial.source(id,key,kind,title) VALUES('fc333333-3333-4333-8333-333333333333','f1-projection-ci','interno','Synthetic evidence');
 INSERT INTO canone_learning.exam_form(id,exam_track_id,form_code,form_label) VALUES('fc444444-4444-4444-8444-444444444444','fc222222-2222-4222-8222-222222222222','T01','Synthetic projection');
 -- Use an existing CI item; the fixture is rolled back and existing keys remain unchanged.
-INSERT INTO canone_learning.exam_form_item(exam_form_id,ordinal,item_id) VALUES('fc444444-4444-4444-8444-444444444444',1,'00000000-0000-4000-8000-000000000011');
+INSERT INTO canone_learning.item_option(item_id,ordinal,body,is_correct,ordinal_pos)
+ VALUES ('00000000-0000-4000-8000-000000000013','A','Synthetic A',true,1),
+ ('00000000-0000-4000-8000-000000000013','B','Synthetic B',false,2);
+INSERT INTO canone_learning.exam_form_item(exam_form_id,ordinal,item_id) VALUES('fc444444-4444-4444-8444-444444444444',1,'00000000-0000-4000-8000-000000000013');
 INSERT INTO canone_learning.answer_key(id,exam_form_id,status,source_id) VALUES('fc555555-5555-4555-8555-555555555555','fc444444-4444-4444-8444-444444444444','preliminar','fc333333-3333-4333-8333-333333333333');
 -- Missing entry must fail even when another form has a complete key.
 DO $missing$ BEGIN
- BEGIN PERFORM canone_learning.assert_official_projection_ci('00000000-0000-4000-8000-000000000011'); RAISE EXCEPTION 'F1_MISSING_ENTRY_ACCEPTED'; EXCEPTION WHEN check_violation THEN IF SQLERRM<>'F1_PROJECTION_MISSING_KEY_ENTRY' THEN RAISE; END IF; END;
+ BEGIN PERFORM canone_learning.assert_official_projection_ci('00000000-0000-4000-8000-000000000013'); RAISE EXCEPTION 'F1_MISSING_ENTRY_ACCEPTED'; EXCEPTION WHEN check_violation THEN IF SQLERRM<>'F1_PROJECTION_MISSING_KEY_ENTRY' THEN RAISE; END IF; END;
 END $missing$;
--- Agree with the existing fixture's correct letter, avoiding cross-form divergence.
+-- Explicit synthetic correct letter; no assumption about other fixtures.
 INSERT INTO canone_learning.answer_key_entry(answer_key_id,ordinal,correct_option,is_annulled)
  SELECT 'fc555555-5555-4555-8555-555555555555',1,ordinal,false FROM canone_learning.item_option
- WHERE item_id='00000000-0000-4000-8000-000000000011' AND is_correct;
+ WHERE item_id='00000000-0000-4000-8000-000000000013' AND is_correct;
 DO $fixture$ BEGIN
  IF (SELECT count(*) FROM canone_learning.answer_key_entry WHERE answer_key_id='fc555555-5555-4555-8555-555555555555')<>1 THEN RAISE EXCEPTION 'F1_PROJECTION_FIXTURE_EXPECTS_ONE_CORRECT'; END IF;
 END $fixture$;
-SELECT canone_learning.assert_official_projection_ci('00000000-0000-4000-8000-000000000011');
+SELECT canone_learning.assert_official_projection_ci('00000000-0000-4000-8000-000000000013');
 CREATE CONSTRAINT TRIGGER f1_ci_reconcile_projection AFTER INSERT OR UPDATE OR DELETE ON canone_learning.item_option DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION canone_learning.reconcile_item_correct_ci();
 DO $tamper$ BEGIN
  BEGIN
- UPDATE canone_learning.item_option SET is_correct=false WHERE item_id='00000000-0000-4000-8000-000000000011' AND is_correct;
+ UPDATE canone_learning.item_option SET is_correct=false WHERE item_id='00000000-0000-4000-8000-000000000013' AND is_correct;
  SET CONSTRAINTS ALL IMMEDIATE;
  RAISE EXCEPTION 'F1_OFFICIAL_LETTER_REMOVAL_ACCEPTED';
  EXCEPTION WHEN check_violation THEN NULL; END;
 END $tamper$;
-SELECT canone_learning.assert_official_projection_ci('00000000-0000-4000-8000-000000000011');
+SELECT canone_learning.assert_official_projection_ci('00000000-0000-4000-8000-000000000013');
 ROLLBACK;
 SQL
 echo PASS_F1_BATCH_OFFICIAL_PROJECTION
