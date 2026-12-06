@@ -6,9 +6,10 @@
   "scope": "Explicit experimental and structural evidence mapping only; not parity, production migration or independent signoff. Unmapped entries can have older evidence.",
   "counts": {
     "total": 182,
-    "explicit_experimental_links": 92,
-    "without_explicit_link_in_this_overlay": 90,
-    "formally_closed": 0
+    "explicit_experimental_links": 124,
+    "without_explicit_link_in_this_overlay": 58,
+    "formally_closed": 0,
+    "pending_review_dispositions": 58
   },
   "entries": [
     {
@@ -17,7 +18,10 @@
       "name": "ops.current_user_id",
       "source_sha256": "540414f4d23f2d183987a3fcc80a7e61bd47e89460ef750ab1f5b33222534536",
       "baseline_status": "SAME_NAME_CANDIDATE_PRESENT",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_NS03_HTTP_AUTH_MOCK_TO_REAL_PG17",
+        "limitations": "Synthetic gateway identity integration; managed Auth and individual parity pending."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -75,7 +79,12 @@
       "source_sha256": "5aeeac8299f6c115f40f786ae37c350f74d29993d5dbf929f1cae4792fb58405",
       "baseline_status": "SAME_NAME_CANDIDATE_PRESENT",
       "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED"
+      "closure_state": "OPEN_EVIDENCE_REQUIRED",
+      "review_disposition": {
+        "status": "HOLD_EVIDENCE_REQUIRED",
+        "next_gate": "Verify exact candidate body and individual positive/negative PG17 behavior.",
+        "independent_review_required": true
+      }
     },
     {
       "id": "functions|009_admin_governance.sql|62|audit.compute_row_hash",
@@ -108,7 +117,12 @@
       "source_sha256": "d711a2c084f96cd843ad6f560bec461c8b79409841d983f74fc3a76867097c3e",
       "baseline_status": "SAME_NAME_CANDIDATE_PRESENT",
       "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED"
+      "closure_state": "OPEN_EVIDENCE_REQUIRED",
+      "review_disposition": {
+        "status": "HOLD_EVIDENCE_REQUIRED",
+        "next_gate": "Verify exact candidate body and individual positive/negative PG17 behavior.",
+        "independent_review_required": true
+      }
     },
     {
       "id": "functions|009_admin_governance.sql|106|audit.verify_chain",
@@ -165,7 +179,12 @@
       "source_sha256": "0553497f9ed9fbc03ed75b0d536bc673626c6ad21cb73b5f46cc90603d9ec047",
       "baseline_status": "UNPORTED",
       "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED"
+      "closure_state": "OPEN_EVIDENCE_REQUIRED",
+      "review_disposition": {
+        "status": "HOLD_EVIDENCE_REQUIRED",
+        "next_gate": "Inspect effective historical declaration and implement or justify replacement/exclusion; prove semantics in PG17.",
+        "independent_review_required": true
+      }
     },
     {
       "id": "functions|011_triggers_integridade.sql|218|editorial.sync_learning_projection",
@@ -174,7 +193,12 @@
       "source_sha256": "34b7a7a516d144496e6ac9740f28ebea6d9c33edfe93e6acfe8bd038908dfbbb",
       "baseline_status": "UNPORTED",
       "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED"
+      "closure_state": "OPEN_EVIDENCE_REQUIRED",
+      "review_disposition": {
+        "status": "HOLD_EVIDENCE_REQUIRED",
+        "next_gate": "Inspect effective historical declaration and implement or justify replacement/exclusion; prove semantics in PG17.",
+        "independent_review_required": true
+      }
     },
     {
       "id": "functions|011_triggers_integridade.sql|308|editorial.enforce_state_transition",
@@ -195,7 +219,12 @@
       "source_sha256": "6c032dbc5dca7f8ebc375011f83c45c3c7706196c235ea1a47af553b8f65d9c9",
       "baseline_status": "SAME_NAME_CANDIDATE_PRESENT",
       "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED"
+      "closure_state": "OPEN_EVIDENCE_REQUIRED",
+      "review_disposition": {
+        "status": "HOLD_EVIDENCE_REQUIRED",
+        "next_gate": "Verify exact candidate body and individual positive/negative PG17 behavior.",
+        "independent_review_required": true
+      }
     },
     {
       "id": "functions|011_triggers_integridade.sql|411|admin.expire_support_grants",
@@ -312,7 +341,12 @@
       "source_sha256": "6a2a0bc42524ac3de0b31b2f0b943483e781a6736ca9c59e641227b0249e3d22",
       "baseline_status": "UNPORTED",
       "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED"
+      "closure_state": "OPEN_EVIDENCE_REQUIRED",
+      "review_disposition": {
+        "status": "HOLD_EVIDENCE_REQUIRED",
+        "next_gate": "Inspect effective historical declaration and implement or justify replacement/exclusion; prove semantics in PG17.",
+        "independent_review_required": true
+      }
     },
     {
       "id": "functions|018_provas_gabarito.sql|220|learning.set_item_correct",
@@ -321,7 +355,12 @@
       "source_sha256": "b51ac17255970919bec484ee48433c8d09783b9a068f534f2a281e7461a50598",
       "baseline_status": "UNPORTED",
       "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED"
+      "closure_state": "OPEN_EVIDENCE_REQUIRED",
+      "review_disposition": {
+        "status": "HOLD_EVIDENCE_REQUIRED",
+        "next_gate": "Inspect effective historical declaration and implement or justify replacement/exclusion; prove semantics in PG17.",
+        "independent_review_required": true
+      }
     },
     {
       "id": "functions|018_provas_gabarito.sql|241|learning.apply_answer_key",
@@ -330,7 +369,12 @@
       "source_sha256": "1e07e61cb3120108597866604984be073f81885e7c4069cf873819e8dd3aa4f7",
       "baseline_status": "UNPORTED",
       "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED"
+      "closure_state": "OPEN_EVIDENCE_REQUIRED",
+      "review_disposition": {
+        "status": "HOLD_EVIDENCE_REQUIRED",
+        "next_gate": "Inspect effective historical declaration and implement or justify replacement/exclusion; prove semantics in PG17.",
+        "independent_review_required": true
+      }
     },
     {
       "id": "functions|018_provas_gabarito.sql|259|learning.clear_item_correct",
@@ -339,7 +383,12 @@
       "source_sha256": "40f7904cf7211b5b2ae9e285beb6699b1d3e754756fc3f14b45031c0f0d18c6b",
       "baseline_status": "UNPORTED",
       "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED"
+      "closure_state": "OPEN_EVIDENCE_REQUIRED",
+      "review_disposition": {
+        "status": "HOLD_EVIDENCE_REQUIRED",
+        "next_gate": "Inspect effective historical declaration and implement or justify replacement/exclusion; prove semantics in PG17.",
+        "independent_review_required": true
+      }
     },
     {
       "id": "functions|018_provas_gabarito.sql|288|learning.check_answer_key_entry",
@@ -348,7 +397,12 @@
       "source_sha256": "afe3bfcf96110d778b4bd704191efec553680c640a42e346a382e1fcf76f62cb",
       "baseline_status": "UNPORTED",
       "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED"
+      "closure_state": "OPEN_EVIDENCE_REQUIRED",
+      "review_disposition": {
+        "status": "HOLD_EVIDENCE_REQUIRED",
+        "next_gate": "Inspect effective historical declaration and implement or justify replacement/exclusion; prove semantics in PG17.",
+        "independent_review_required": true
+      }
     },
     {
       "id": "functions|018_provas_gabarito.sql|347|learning.project_answer_key_entry",
@@ -357,7 +411,12 @@
       "source_sha256": "ab3237aa77e2a5dfb7bdc433b9ad28f842078696b23a0a3e9b34791e159a1847",
       "baseline_status": "UNPORTED",
       "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED"
+      "closure_state": "OPEN_EVIDENCE_REQUIRED",
+      "review_disposition": {
+        "status": "HOLD_EVIDENCE_REQUIRED",
+        "next_gate": "Inspect effective historical declaration and implement or justify replacement/exclusion; prove semantics in PG17.",
+        "independent_review_required": true
+      }
     },
     {
       "id": "functions|018_provas_gabarito.sql|377|learning.assert_answer_key_complete",
@@ -366,7 +425,12 @@
       "source_sha256": "3ad888582752b5147707dc8091f24bcd629dbd2e30d92dd06835aace98125588",
       "baseline_status": "UNPORTED",
       "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED"
+      "closure_state": "OPEN_EVIDENCE_REQUIRED",
+      "review_disposition": {
+        "status": "HOLD_EVIDENCE_REQUIRED",
+        "next_gate": "Inspect effective historical declaration and implement or justify replacement/exclusion; prove semantics in PG17.",
+        "independent_review_required": true
+      }
     },
     {
       "id": "functions|018_provas_gabarito.sql|434|learning.trg_assert_answer_key_complete",
@@ -375,7 +439,12 @@
       "source_sha256": "b9f35afa14b12d0639b12aa983653ef21218e8081c3a845118e2df13997d5ccf",
       "baseline_status": "UNPORTED",
       "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED"
+      "closure_state": "OPEN_EVIDENCE_REQUIRED",
+      "review_disposition": {
+        "status": "HOLD_EVIDENCE_REQUIRED",
+        "next_gate": "Inspect effective historical declaration and implement or justify replacement/exclusion; prove semantics in PG17.",
+        "independent_review_required": true
+      }
     },
     {
       "id": "functions|018_provas_gabarito.sql|445|learning.trg_assert_answer_key_entry_complete",
@@ -384,7 +453,12 @@
       "source_sha256": "5547b3149054b5b82bf5124fc069565cf60d078dc99e9452465437dd303179a8",
       "baseline_status": "UNPORTED",
       "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED"
+      "closure_state": "OPEN_EVIDENCE_REQUIRED",
+      "review_disposition": {
+        "status": "HOLD_EVIDENCE_REQUIRED",
+        "next_gate": "Inspect effective historical declaration and implement or justify replacement/exclusion; prove semantics in PG17.",
+        "independent_review_required": true
+      }
     },
     {
       "id": "functions|018_provas_gabarito.sql|463|learning.check_answer_key_lineage",
@@ -393,7 +467,12 @@
       "source_sha256": "486f3683f7fd0372b3dba010d1897cc0e863902154f4536300018b049486bf46",
       "baseline_status": "UNPORTED",
       "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED"
+      "closure_state": "OPEN_EVIDENCE_REQUIRED",
+      "review_disposition": {
+        "status": "HOLD_EVIDENCE_REQUIRED",
+        "next_gate": "Inspect effective historical declaration and implement or justify replacement/exclusion; prove semantics in PG17.",
+        "independent_review_required": true
+      }
     },
     {
       "id": "functions|018_provas_gabarito.sql|493|learning.check_exam_track_numbers",
@@ -402,7 +481,12 @@
       "source_sha256": "1123b5cec2939c52ecd7b67b5aa66956b659f23bd94ac23532dccbb0e4ec38ab",
       "baseline_status": "UNPORTED",
       "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED"
+      "closure_state": "OPEN_EVIDENCE_REQUIRED",
+      "review_disposition": {
+        "status": "HOLD_EVIDENCE_REQUIRED",
+        "next_gate": "Inspect effective historical declaration and implement or justify replacement/exclusion; prove semantics in PG17.",
+        "independent_review_required": true
+      }
     },
     {
       "id": "functions|018_provas_gabarito.sql|536|learning.grade_answer",
@@ -423,7 +507,12 @@
       "source_sha256": "2ce97e10ff3cfb81a686a2fefdac1a44598d3177df9d2ed4f8ca830f5fa64a8f",
       "baseline_status": "UNPORTED",
       "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED"
+      "closure_state": "OPEN_EVIDENCE_REQUIRED",
+      "review_disposition": {
+        "status": "HOLD_EVIDENCE_REQUIRED",
+        "next_gate": "Inspect effective historical declaration and implement or justify replacement/exclusion; prove semantics in PG17.",
+        "independent_review_required": true
+      }
     },
     {
       "id": "functions|019_tentativa_ingestao.sql|82|learning.start_exam_attempt",
@@ -480,7 +569,12 @@
       "source_sha256": "ca3dc9f58c4d89427b4d1777adf6e1d06df1fb0cad8b4264640d2c36124b9934",
       "baseline_status": "UNPORTED",
       "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED"
+      "closure_state": "OPEN_EVIDENCE_REQUIRED",
+      "review_disposition": {
+        "status": "HOLD_EVIDENCE_REQUIRED",
+        "next_gate": "Inspect effective historical declaration and implement or justify replacement/exclusion; prove semantics in PG17.",
+        "independent_review_required": true
+      }
     },
     {
       "id": "functions|021_letra_derivada.sql|1|learning.reconcile_item_correct",
@@ -489,7 +583,12 @@
       "source_sha256": "0c403f1000880b6b9bce1d8e301a57503fe2cf026e1560d21170df2b10058006",
       "baseline_status": "UNPORTED",
       "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED"
+      "closure_state": "OPEN_EVIDENCE_REQUIRED",
+      "review_disposition": {
+        "status": "HOLD_EVIDENCE_REQUIRED",
+        "next_gate": "Inspect effective historical declaration and implement or justify replacement/exclusion; prove semantics in PG17.",
+        "independent_review_required": true
+      }
     },
     {
       "id": "functions|022_prova_selada_letra_inteira.sql|46|learning.reconcile_item_correct",
@@ -498,7 +597,12 @@
       "source_sha256": "8aebbead5d954b8ff38d36a0f40b8dc230963c0de0b88908c1d8d6505ad71488",
       "baseline_status": "UNPORTED",
       "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED"
+      "closure_state": "OPEN_EVIDENCE_REQUIRED",
+      "review_disposition": {
+        "status": "HOLD_EVIDENCE_REQUIRED",
+        "next_gate": "Inspect effective historical declaration and implement or justify replacement/exclusion; prove semantics in PG17.",
+        "independent_review_required": true
+      }
     },
     {
       "id": "functions|022_prova_selada_letra_inteira.sql|128|learning.prova_selada_nao_muda",
@@ -506,7 +610,10 @@
       "name": "learning.prova_selada_nao_muda",
       "source_sha256": "a2e502a5c3a7dec22924775fb651b3199549e8392216e701eb97b9d3970728a1",
       "baseline_status": "SAME_NAME_CANDIDATE_PRESENT",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_PG17_SEAL_CONCURRENT_INSERT",
+        "limitations": "Related sealing integration evidence only; individual trigger branch coverage not established."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -516,7 +623,12 @@
       "source_sha256": "b9bc584fb1046675d81dba78427e89f559b7e740000b571771f32fa4a1e79264",
       "baseline_status": "UNPORTED",
       "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED"
+      "closure_state": "OPEN_EVIDENCE_REQUIRED",
+      "review_disposition": {
+        "status": "HOLD_EVIDENCE_REQUIRED",
+        "next_gate": "Inspect effective historical declaration and implement or justify replacement/exclusion; prove semantics in PG17.",
+        "independent_review_required": true
+      }
     },
     {
       "id": "functions|023_tres_fechos_do_qa.sql|75|ops.is_staff",
@@ -549,7 +661,12 @@
       "source_sha256": "84eff4035751dae8f58d15bd3a52b17d096924812baba99f1ddd385c9c8a2de1",
       "baseline_status": "UNPORTED",
       "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED"
+      "closure_state": "OPEN_EVIDENCE_REQUIRED",
+      "review_disposition": {
+        "status": "HOLD_EVIDENCE_REQUIRED",
+        "next_gate": "Inspect effective historical declaration and implement or justify replacement/exclusion; prove semantics in PG17.",
+        "independent_review_required": true
+      }
     },
     {
       "id": "functions|024_gabarito_imutavel_regua_fixa.sql|1|learning.answer_key_definitivo_imutavel",
@@ -557,7 +674,10 @@
       "name": "learning.answer_key_definitivo_imutavel",
       "source_sha256": "4f7da9dc30dd298926b46da90fdba6c6abc8f7ce5ae5076a0af5d215c0a78639",
       "baseline_status": "SAME_NAME_CANDIDATE_PRESENT",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_PG17_SEAL_CONCURRENT_INSERT",
+        "limitations": "Related sealing integration evidence only; individual trigger branch coverage not established."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -566,7 +686,10 @@
       "name": "learning.answer_key_status_imutavel",
       "source_sha256": "10f0c2fd883e9652094c48d922ea6194508664678b236d268a8e18a188f69413",
       "baseline_status": "SAME_NAME_CANDIDATE_PRESENT",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_PG17_SEAL_CONCURRENT_INSERT",
+        "limitations": "Related sealing integration evidence only; individual trigger branch coverage not established."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -575,7 +698,10 @@
       "name": "learning.exam_count_imutavel_apos_selo",
       "source_sha256": "786b363db77adcd555e6f174d1ad5ff17c8f903cd8f20358288666ddff35e08b",
       "baseline_status": "SAME_NAME_CANDIDATE_PRESENT",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_PG17_SEAL_CONCURRENT_INSERT",
+        "limitations": "Related sealing integration evidence only; individual trigger branch coverage not established."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -585,7 +711,12 @@
       "source_sha256": "f65b0486d44fe1e2707955d13e27b361e3515d59c14c55646263caa316aa51e4",
       "baseline_status": "UNPORTED",
       "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED"
+      "closure_state": "OPEN_EVIDENCE_REQUIRED",
+      "review_disposition": {
+        "status": "HOLD_EVIDENCE_REQUIRED",
+        "next_gate": "Inspect effective historical declaration and implement or justify replacement/exclusion; prove semantics in PG17.",
+        "independent_review_required": true
+      }
     },
     {
       "id": "functions|026_staff_le_gabarito_default_zero.sql|58|learning.check_answer_key_entry",
@@ -594,7 +725,12 @@
       "source_sha256": "5e19e12f83495923c3393e77085e23c6d8948ba90b402c1fc1ef157eaa47c69f",
       "baseline_status": "UNPORTED",
       "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED"
+      "closure_state": "OPEN_EVIDENCE_REQUIRED",
+      "review_disposition": {
+        "status": "HOLD_EVIDENCE_REQUIRED",
+        "next_gate": "Inspect effective historical declaration and implement or justify replacement/exclusion; prove semantics in PG17.",
+        "independent_review_required": true
+      }
     },
     {
       "id": "functions|026_staff_le_gabarito_default_zero.sql|110|learning.project_answer_key_entry",
@@ -603,7 +739,12 @@
       "source_sha256": "289049363c4df2faa5a66714e6106f6e614b97c9a34acd268ac1a7512a83f8fd",
       "baseline_status": "UNPORTED",
       "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED"
+      "closure_state": "OPEN_EVIDENCE_REQUIRED",
+      "review_disposition": {
+        "status": "HOLD_EVIDENCE_REQUIRED",
+        "next_gate": "Inspect effective historical declaration and implement or justify replacement/exclusion; prove semantics in PG17.",
+        "independent_review_required": true
+      }
     },
     {
       "id": "functions|027_papel_de_sistema.sql|123|ops.system_reach",
@@ -612,7 +753,12 @@
       "source_sha256": "fd2638e072677143ff4305032b58b949a84cb117492fd26719535c5365898e92",
       "baseline_status": "UNPORTED",
       "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED"
+      "closure_state": "OPEN_EVIDENCE_REQUIRED",
+      "review_disposition": {
+        "status": "HOLD_EVIDENCE_REQUIRED",
+        "next_gate": "Inspect effective historical declaration and implement or justify replacement/exclusion; prove semantics in PG17.",
+        "independent_review_required": true
+      }
     },
     {
       "id": "triggers|007_learning_srs.sql|96|trg_review_event_immutable",
@@ -621,7 +767,12 @@
       "source_sha256": "cb2b6ce0fc3cd030a2e5644f9902ab203dc03bd0a0f00724723b9d390d081878",
       "baseline_status": "SAME_NAME_CANDIDATE_PRESENT",
       "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED"
+      "closure_state": "OPEN_EVIDENCE_REQUIRED",
+      "review_disposition": {
+        "status": "HOLD_EVIDENCE_REQUIRED",
+        "next_gate": "Verify exact candidate body and individual positive/negative PG17 behavior.",
+        "independent_review_required": true
+      }
     },
     {
       "id": "triggers|009_admin_governance.sql|93|trg_audit_hash",
@@ -642,7 +793,12 @@
       "source_sha256": "dd6e747723a8828ccf88b74cb14fdd4f3192a983891ed0cb7b33e88d47a9c6ad",
       "baseline_status": "SAME_NAME_CANDIDATE_PRESENT",
       "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED"
+      "closure_state": "OPEN_EVIDENCE_REQUIRED",
+      "review_disposition": {
+        "status": "HOLD_EVIDENCE_REQUIRED",
+        "next_gate": "Verify exact candidate body and individual positive/negative PG17 behavior.",
+        "independent_review_required": true
+      }
     },
     {
       "id": "triggers|011_triggers_integridade.sql|73|trg_publish_requires_verification",
@@ -687,7 +843,12 @@
       "source_sha256": "2516611687b21d666c4889927ee4c74af0fd2abd1c6feb6180c5509986dfea29",
       "baseline_status": "UNPORTED",
       "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED"
+      "closure_state": "OPEN_EVIDENCE_REQUIRED",
+      "review_disposition": {
+        "status": "HOLD_EVIDENCE_REQUIRED",
+        "next_gate": "Inspect effective historical declaration and implement or justify replacement/exclusion; prove semantics in PG17.",
+        "independent_review_required": true
+      }
     },
     {
       "id": "triggers|011_triggers_integridade.sql|304|trg_sync_learning_projection",
@@ -696,7 +857,12 @@
       "source_sha256": "13dcdbe24d9362d666091931773a7bc643be6b890079e2454aee4ef719ddc185",
       "baseline_status": "UNPORTED",
       "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED"
+      "closure_state": "OPEN_EVIDENCE_REQUIRED",
+      "review_disposition": {
+        "status": "HOLD_EVIDENCE_REQUIRED",
+        "next_gate": "Inspect effective historical declaration and implement or justify replacement/exclusion; prove semantics in PG17.",
+        "independent_review_required": true
+      }
     },
     {
       "id": "triggers|011_triggers_integridade.sql|377|trg_state_transition",
@@ -729,7 +895,12 @@
       "source_sha256": "cb2b01169a7c9795ac8fd5242a13929458a8e3b76906632e537258880b30e4cc",
       "baseline_status": "UNPORTED",
       "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED"
+      "closure_state": "OPEN_EVIDENCE_REQUIRED",
+      "review_disposition": {
+        "status": "HOLD_EVIDENCE_REQUIRED",
+        "next_gate": "Inspect effective historical declaration and implement or justify replacement/exclusion; prove semantics in PG17.",
+        "independent_review_required": true
+      }
     },
     {
       "id": "triggers|018_provas_gabarito.sql|373|trg_project_answer_key_entry",
@@ -738,7 +909,12 @@
       "source_sha256": "01fc5962cdd20c5c3a953f783e04e0f1281d3732196018a8007cb9f80100061c",
       "baseline_status": "UNPORTED",
       "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED"
+      "closure_state": "OPEN_EVIDENCE_REQUIRED",
+      "review_disposition": {
+        "status": "HOLD_EVIDENCE_REQUIRED",
+        "next_gate": "Inspect effective historical declaration and implement or justify replacement/exclusion; prove semantics in PG17.",
+        "independent_review_required": true
+      }
     },
     {
       "id": "triggers|018_provas_gabarito.sql|453|trg_answer_key_completo",
@@ -747,7 +923,12 @@
       "source_sha256": "debfb5175bb7cc9e686e99711b52427195dd979540cf793ce38da85138a918fa",
       "baseline_status": "UNPORTED",
       "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED"
+      "closure_state": "OPEN_EVIDENCE_REQUIRED",
+      "review_disposition": {
+        "status": "HOLD_EVIDENCE_REQUIRED",
+        "next_gate": "Inspect effective historical declaration and implement or justify replacement/exclusion; prove semantics in PG17.",
+        "independent_review_required": true
+      }
     },
     {
       "id": "triggers|018_provas_gabarito.sql|458|trg_answer_key_entry_completo",
@@ -756,7 +937,12 @@
       "source_sha256": "75bf2ccc9223f6105ea87d44c6de5713fed062d8c9dc26fa6314815a2b8b23c6",
       "baseline_status": "UNPORTED",
       "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED"
+      "closure_state": "OPEN_EVIDENCE_REQUIRED",
+      "review_disposition": {
+        "status": "HOLD_EVIDENCE_REQUIRED",
+        "next_gate": "Inspect effective historical declaration and implement or justify replacement/exclusion; prove semantics in PG17.",
+        "independent_review_required": true
+      }
     },
     {
       "id": "triggers|018_provas_gabarito.sql|489|trg_answer_key_lineage",
@@ -765,7 +951,12 @@
       "source_sha256": "2ef3ff3055789fa3e27a9f46c99401295344778bb8fc181e99858dd5168ffd3c",
       "baseline_status": "UNPORTED",
       "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED"
+      "closure_state": "OPEN_EVIDENCE_REQUIRED",
+      "review_disposition": {
+        "status": "HOLD_EVIDENCE_REQUIRED",
+        "next_gate": "Inspect effective historical declaration and implement or justify replacement/exclusion; prove semantics in PG17.",
+        "independent_review_required": true
+      }
     },
     {
       "id": "triggers|018_provas_gabarito.sql|524|trg_exam_track_numbers",
@@ -774,7 +965,12 @@
       "source_sha256": "7e3cd229ebcb9e583508262066f8d780c5563ff497fb1ba134a8c756bc434dc7",
       "baseline_status": "UNPORTED",
       "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED"
+      "closure_state": "OPEN_EVIDENCE_REQUIRED",
+      "review_disposition": {
+        "status": "HOLD_EVIDENCE_REQUIRED",
+        "next_gate": "Inspect effective historical declaration and implement or justify replacement/exclusion; prove semantics in PG17.",
+        "independent_review_required": true
+      }
     },
     {
       "id": "triggers|021_letra_derivada.sql|86|trg_reconcile_item_correct",
@@ -783,7 +979,12 @@
       "source_sha256": "6a0c3085ed9f23a2cfefd92068ab7eb2fe89b0b6395dc7a65860ea1632538565",
       "baseline_status": "UNPORTED",
       "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED"
+      "closure_state": "OPEN_EVIDENCE_REQUIRED",
+      "review_disposition": {
+        "status": "HOLD_EVIDENCE_REQUIRED",
+        "next_gate": "Inspect effective historical declaration and implement or justify replacement/exclusion; prove semantics in PG17.",
+        "independent_review_required": true
+      }
     },
     {
       "id": "triggers|022_prova_selada_letra_inteira.sql|120|trg_reconcile_item_correct",
@@ -792,7 +993,12 @@
       "source_sha256": "975737dec567d7e92e5961bd0a8be81dfa62f14f51c36a6eaf8553922f45afc0",
       "baseline_status": "UNPORTED",
       "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED"
+      "closure_state": "OPEN_EVIDENCE_REQUIRED",
+      "review_disposition": {
+        "status": "HOLD_EVIDENCE_REQUIRED",
+        "next_gate": "Inspect effective historical declaration and implement or justify replacement/exclusion; prove semantics in PG17.",
+        "independent_review_required": true
+      }
     },
     {
       "id": "triggers|022_prova_selada_letra_inteira.sql|186|trg_prova_selada_nao_muda",
@@ -800,7 +1006,10 @@
       "name": "trg_prova_selada_nao_muda",
       "source_sha256": "75889769ac74a72a30e4de30d83216da9a85d85b8f545a09458180cc961f4e63",
       "baseline_status": "SAME_NAME_CANDIDATE_PRESENT",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_PG17_SEAL_CONCURRENT_INSERT",
+        "limitations": "Related sealing integration evidence only; individual trigger branch coverage not established."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -822,7 +1031,12 @@
       "source_sha256": "b7f7ab0d7d4f7ef5a55385ced9dc2014fb612f3bacd20a173d77394ab58f2bbb",
       "baseline_status": "UNPORTED",
       "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED"
+      "closure_state": "OPEN_EVIDENCE_REQUIRED",
+      "review_disposition": {
+        "status": "HOLD_EVIDENCE_REQUIRED",
+        "next_gate": "Inspect effective historical declaration and implement or justify replacement/exclusion; prove semantics in PG17.",
+        "independent_review_required": true
+      }
     },
     {
       "id": "triggers|024_gabarito_imutavel_regua_fixa.sql|78|trg_answer_key_entry_definitivo_imutavel",
@@ -830,7 +1044,10 @@
       "name": "trg_answer_key_entry_definitivo_imutavel",
       "source_sha256": "a1d1bc55700207660ce93b6a44abc00f75b030f9ca83a69441f11d5b80013e57",
       "baseline_status": "SAME_NAME_CANDIDATE_PRESENT",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_PG17_SEAL_CONCURRENT_INSERT",
+        "limitations": "Related sealing integration evidence only; individual trigger branch coverage not established."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -839,7 +1056,10 @@
       "name": "trg_answer_key_status_imutavel",
       "source_sha256": "179b613cb6ece3ce855406c088c4e35955421ff6145af5b520c8122a3cee05ca",
       "baseline_status": "SAME_NAME_CANDIDATE_PRESENT",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_PG17_SEAL_CONCURRENT_INSERT",
+        "limitations": "Related sealing integration evidence only; individual trigger branch coverage not established."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -848,7 +1068,10 @@
       "name": "trg_answer_key_definitivo_imutavel",
       "source_sha256": "f80d6ca301fa5711307a6096f4f51afd66c7a937f9ca4203c5fcddd1f97c18be",
       "baseline_status": "SAME_NAME_CANDIDATE_PRESENT",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_PG17_SEAL_CONCURRENT_INSERT",
+        "limitations": "Related sealing integration evidence only; individual trigger branch coverage not established."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -857,7 +1080,10 @@
       "name": "trg_exam_track_count_imutavel",
       "source_sha256": "67007e5711338d1d06a6044a10b30305064bd7cf7e3cf1666c88d7ed45efeadd",
       "baseline_status": "SAME_NAME_CANDIDATE_PRESENT",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_PG17_SEAL_CONCURRENT_INSERT",
+        "limitations": "Related sealing integration evidence only; individual trigger branch coverage not established."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -866,7 +1092,10 @@
       "name": "trg_exam_edition_count_imutavel",
       "source_sha256": "c99df6bbaf04512fe6d76a64bc78af605acec4a3cde5faf3ac00a2aae6c63488",
       "baseline_status": "SAME_NAME_CANDIDATE_PRESENT",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_PG17_SEAL_CONCURRENT_INSERT",
+        "limitations": "Related sealing integration evidence only; individual trigger branch coverage not established."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -1091,7 +1320,10 @@
       "name": "pub_read_plan",
       "source_sha256": "69028629120309b9cb824d802119c5bc8669ce7544904fc8a189c1d707d782be",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_BATCH_EDITORIAL_NORM_RLS_DENY_DEFAULT",
+        "limitations": "Public view ACL denied; underlying historical policy semantics and positive release pending."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -1100,7 +1332,10 @@
       "name": "pub_read_subject",
       "source_sha256": "951582bdeb412db41011465a59c79313defdb9b4a848f5d687d6d822c510b7ef",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_BATCH_EDITORIAL_NORM_RLS_DENY_DEFAULT",
+        "limitations": "Public view ACL denied; underlying historical policy semantics and positive release pending."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -1110,7 +1345,12 @@
       "source_sha256": "38fc0cb073af74387042b10d634ed9793f83c1cf25a732854572bdee20655a75",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
       "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED"
+      "closure_state": "OPEN_EVIDENCE_REQUIRED",
+      "review_disposition": {
+        "status": "HOLD_EVIDENCE_REQUIRED",
+        "next_gate": "Prove relation and operation-specific ACL plus positive authorized replacement where required.",
+        "independent_review_required": true
+      }
     },
     {
       "id": "policies|014_rls.sql|50|pub_read_module",
@@ -1118,7 +1358,10 @@
       "name": "pub_read_module",
       "source_sha256": "9c0ae01c104363d4f5623028aaad44b897c294d00f7423b497189c2c5e981232",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_BATCH_EDITORIAL_NORM_RLS_DENY_DEFAULT",
+        "limitations": "Public view ACL denied; underlying historical policy semantics and positive release pending."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -1212,7 +1455,12 @@
       "source_sha256": "4672d4b8f7e1a5b4fb81adc4340c98e33eb73a101679d9cc0f02bd92432e1dd0",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
       "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED"
+      "closure_state": "OPEN_EVIDENCE_REQUIRED",
+      "review_disposition": {
+        "status": "HOLD_EVIDENCE_REQUIRED",
+        "next_gate": "Prove relation and operation-specific ACL plus positive authorized replacement where required.",
+        "independent_review_required": true
+      }
     },
     {
       "id": "policies|014_rls.sql|76|sub_own_profile",
@@ -1244,7 +1492,10 @@
       "name": "sub_own_consent",
       "source_sha256": "e508ff305711f2819254d4a43f6438c9f1615d94231110735b183a08183018de",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_BATCH_IDENTITY_RLS",
+        "limitations": "Restrictive identity ACLs and owner-only profile test; consent workflow and staff projections not approved."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -1253,7 +1504,10 @@
       "name": "sub_insert_consent",
       "source_sha256": "8af22ac0b26db5ab303fcfa8a17f5ee0101a40e321177fe874fa181e8b2ee604",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_BATCH_IDENTITY_RLS",
+        "limitations": "Restrictive identity ACLs and owner-only profile test; consent workflow and staff projections not approved."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -1419,7 +1673,12 @@
       "source_sha256": "5a342c802915b7580783e9cb8a8d8cee6eea45a1b5fa6dcfd458edc37dc9ddf9",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
       "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED"
+      "closure_state": "OPEN_EVIDENCE_REQUIRED",
+      "review_disposition": {
+        "status": "HOLD_EVIDENCE_REQUIRED",
+        "next_gate": "Prove relation and operation-specific ACL plus positive authorized replacement where required.",
+        "independent_review_required": true
+      }
     },
     {
       "id": "policies|014_rls.sql|131|staff_read_profile",
@@ -1427,7 +1686,10 @@
       "name": "staff_read_profile",
       "source_sha256": "9090d5c2654dd2c9e337a66f2195699488fe48c3fbc91aab84486be8beeec5de",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_BATCH_IDENTITY_RLS",
+        "limitations": "Restrictive identity ACLs and owner-only profile test; consent workflow and staff projections not approved."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -1508,7 +1770,10 @@
       "name": "staff_read_moderation",
       "source_sha256": "cc087abeaafb54d08fa55c42a08cb15bb0757258c339a1b8f260aaf6d15a0abf",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_COMBINED_F3_F4_F5_G_SECURITY_RECOVERY",
+        "limitations": "Browser denial for administrative and operational tables; authorized administrative successor not yet established."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -1517,7 +1782,10 @@
       "name": "staff_read_grant",
       "source_sha256": "ec786b7631f83f75133aa62308e8b2b73c5c5f9c550ece6eca54e42c3c1f4cee",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_COMBINED_F3_F4_F5_G_SECURITY_RECOVERY",
+        "limitations": "Browser denial for administrative and operational tables; authorized administrative successor not yet established."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -1526,7 +1794,10 @@
       "name": "staff_insert_grant",
       "source_sha256": "a1c4cca582da379cf4ee7b8b988951c350ed0864c74afd1123739873b5ed3c09",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_COMBINED_F3_F4_F5_G_SECURITY_RECOVERY",
+        "limitations": "Browser denial for administrative and operational tables; authorized administrative successor not yet established."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -1535,7 +1806,10 @@
       "name": "staff_read_audit",
       "source_sha256": "d84dfd287ff2119287a237e5257e6414c220970c022686574b7ef5d9cc9b194f",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_COMBINED_F3_F4_F5_G_SECURITY_RECOVERY",
+        "limitations": "Browser denial for administrative and operational tables; authorized administrative successor not yet established."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -1544,7 +1818,10 @@
       "name": "staff_insert_audit",
       "source_sha256": "c94e15ea1f708b811e7876ebfaa597591a4997515edfefd4e93b280cfeaa10c9",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_COMBINED_F3_F4_F5_G_SECURITY_RECOVERY",
+        "limitations": "Browser denial for administrative and operational tables; authorized administrative successor not yet established."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -1553,7 +1830,10 @@
       "name": "staff_read_ops",
       "source_sha256": "93cd63fe3d726786f8fa6d210bfa47ac01267928bfa4d73652d211089da8bb0b",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_COMBINED_F3_F4_F5_G_SECURITY_RECOVERY",
+        "limitations": "Browser denial for administrative and operational tables; authorized administrative successor not yet established."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -1563,7 +1843,12 @@
       "source_sha256": "18226dca829ff9159a845a7c3f5242b920f7a0e3c78606c126cd621e800e488b",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
       "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED"
+      "closure_state": "OPEN_EVIDENCE_REQUIRED",
+      "review_disposition": {
+        "status": "HOLD_EVIDENCE_REQUIRED",
+        "next_gate": "Prove relation and operation-specific ACL plus positive authorized replacement where required.",
+        "independent_review_required": true
+      }
     },
     {
       "id": "policies|014_rls.sql|160|admin_read_all_profile",
@@ -1571,7 +1856,10 @@
       "name": "admin_read_all_profile",
       "source_sha256": "e281f83fed72d48d50b6209af19c585a4bb23c436273735a0bdd6ddef2a56006",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_BATCH_IDENTITY_RLS",
+        "limitations": "Restrictive identity ACLs and owner-only profile test; consent workflow and staff projections not approved."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -1581,7 +1869,12 @@
       "source_sha256": "44e426d8a74f5afe95c57a6e68f5d49ebd468d9b820b674c3f8463f54d02905d",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
       "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED"
+      "closure_state": "OPEN_EVIDENCE_REQUIRED",
+      "review_disposition": {
+        "status": "HOLD_EVIDENCE_REQUIRED",
+        "next_gate": "Prove relation and operation-specific ACL plus positive authorized replacement where required.",
+        "independent_review_required": true
+      }
     },
     {
       "id": "policies|014_rls.sql|163|admin_all_mastery",
@@ -1590,7 +1883,12 @@
       "source_sha256": "80a27725f02702db37e931bc544d3150d9dbeffced41eb74951228e94efe6de3",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
       "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED"
+      "closure_state": "OPEN_EVIDENCE_REQUIRED",
+      "review_disposition": {
+        "status": "HOLD_EVIDENCE_REQUIRED",
+        "next_gate": "Prove relation and operation-specific ACL plus positive authorized replacement where required.",
+        "independent_review_required": true
+      }
     },
     {
       "id": "policies|014_rls.sql|165|admin_all_subscription",
@@ -1599,7 +1897,12 @@
       "source_sha256": "eeb972b973a66613a463b63102785fde3d2dbb3c1daf05c9ce7c0a0d4d48f87c",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
       "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED"
+      "closure_state": "OPEN_EVIDENCE_REQUIRED",
+      "review_disposition": {
+        "status": "HOLD_EVIDENCE_REQUIRED",
+        "next_gate": "Prove relation and operation-specific ACL plus positive authorized replacement where required.",
+        "independent_review_required": true
+      }
     },
     {
       "id": "policies|014_rls.sql|167|admin_all_ops",
@@ -1607,7 +1910,10 @@
       "name": "admin_all_ops",
       "source_sha256": "e6b89e500d00d2d1e577fa81c825fa7dfae04fd199c97c5f4671b05727b535d9",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_COMBINED_F3_F4_F5_G_SECURITY_RECOVERY",
+        "limitations": "Browser denial for administrative and operational tables; authorized administrative successor not yet established."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -1616,7 +1922,10 @@
       "name": "admin_all_integration",
       "source_sha256": "36830acd7e8fe639710a29a0e1c6f3fc7534a270b59c67f2d9711a726bc5864e",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_COMBINED_F3_F4_F5_G_SECURITY_RECOVERY",
+        "limitations": "Browser denial for administrative and operational tables; authorized administrative successor not yet established."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -1625,7 +1934,10 @@
       "name": "admin_all_grant",
       "source_sha256": "33c071094376d214ff05e2521917cd3555f98c0a1b9d8f8df65d83761eb6c175",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_COMBINED_F3_F4_F5_G_SECURITY_RECOVERY",
+        "limitations": "Browser denial for administrative and operational tables; authorized administrative successor not yet established."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -1634,7 +1946,10 @@
       "name": "pub_read_exam_track",
       "source_sha256": "d72d81efe2a4dbcf9510ce5e119f62383561ca4bbf17991990f30a6387397f56",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F3_REAL_BROWSER_PG17",
+        "limitations": "Private exam workflow with license denial; direct historical policy not restored."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -1643,7 +1958,10 @@
       "name": "pub_read_exam_form",
       "source_sha256": "59f88cf52a094553ee6da68a3cb8a21cb296658725705a56d0362850881cdc7b",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F3_REAL_BROWSER_PG17",
+        "limitations": "Private exam workflow with license denial; direct historical policy not restored."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -1652,7 +1970,10 @@
       "name": "sub_read_exam_track",
       "source_sha256": "a2f021619f19aec0dcaeff8b340f5853b262e1b17d76302d910d850c4b0880f9",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F3_REAL_BROWSER_PG17",
+        "limitations": "Private exam workflow with license denial; direct historical policy not restored."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -1661,7 +1982,10 @@
       "name": "sub_read_exam_form",
       "source_sha256": "14e5340b628750198c0c05b543139db375bb155fd63ece62c0cfbefd849a0e6e",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F3_REAL_BROWSER_PG17",
+        "limitations": "Private exam workflow with license denial; direct historical policy not restored."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -1670,7 +1994,10 @@
       "name": "sub_read_exam_form_item",
       "source_sha256": "b100051e0a209ff415f6fae9c90eabdfa939ac166fc3066843b7ac0ec604149b",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F3_REAL_BROWSER_PG17",
+        "limitations": "Private exam workflow with license denial; direct historical policy not restored."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -1680,7 +2007,12 @@
       "source_sha256": "94696e63fda734af295cf248b76b72ae6786a25fdb9cf88c58684054dedde617",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
       "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED"
+      "closure_state": "OPEN_EVIDENCE_REQUIRED",
+      "review_disposition": {
+        "status": "HOLD_EVIDENCE_REQUIRED",
+        "next_gate": "Prove relation and operation-specific ACL plus positive authorized replacement where required.",
+        "independent_review_required": true
+      }
     },
     {
       "id": "policies|018_provas_gabarito.sql|671|staff_write_exam_track",
@@ -1689,7 +2021,12 @@
       "source_sha256": "cf8df28c40ff982617c3579f87e5b806b368a84be452d63333c009c6d2f378b4",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
       "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED"
+      "closure_state": "OPEN_EVIDENCE_REQUIRED",
+      "review_disposition": {
+        "status": "HOLD_EVIDENCE_REQUIRED",
+        "next_gate": "Prove relation and operation-specific ACL plus positive authorized replacement where required.",
+        "independent_review_required": true
+      }
     },
     {
       "id": "policies|018_provas_gabarito.sql|672|staff_read_exam_form",
@@ -1698,7 +2035,12 @@
       "source_sha256": "84acab8fc4691d1212af2e956fc98f34cc4c31507d157abcc46e57ade85da8b2",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
       "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED"
+      "closure_state": "OPEN_EVIDENCE_REQUIRED",
+      "review_disposition": {
+        "status": "HOLD_EVIDENCE_REQUIRED",
+        "next_gate": "Prove relation and operation-specific ACL plus positive authorized replacement where required.",
+        "independent_review_required": true
+      }
     },
     {
       "id": "policies|018_provas_gabarito.sql|673|staff_write_exam_form",
@@ -1707,7 +2049,12 @@
       "source_sha256": "e86f1ba162263c9d505f1ab7a111aad6fc3257ffffb4e26aab4ff3bf2fc6a896",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
       "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED"
+      "closure_state": "OPEN_EVIDENCE_REQUIRED",
+      "review_disposition": {
+        "status": "HOLD_EVIDENCE_REQUIRED",
+        "next_gate": "Prove relation and operation-specific ACL plus positive authorized replacement where required.",
+        "independent_review_required": true
+      }
     },
     {
       "id": "policies|018_provas_gabarito.sql|674|staff_read_exam_form_item",
@@ -1716,7 +2063,12 @@
       "source_sha256": "a76d21b6d57515291fcc7a6e90da2d0c4055d64fe58eee4d6218b34736a93d9f",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
       "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED"
+      "closure_state": "OPEN_EVIDENCE_REQUIRED",
+      "review_disposition": {
+        "status": "HOLD_EVIDENCE_REQUIRED",
+        "next_gate": "Prove relation and operation-specific ACL plus positive authorized replacement where required.",
+        "independent_review_required": true
+      }
     },
     {
       "id": "policies|018_provas_gabarito.sql|675|staff_write_exam_form_item",
@@ -1725,7 +2077,12 @@
       "source_sha256": "b2852282a632a821a8b3cec9109cd823ba71d42c2d1c5d671b97aab5429d01ac",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
       "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED"
+      "closure_state": "OPEN_EVIDENCE_REQUIRED",
+      "review_disposition": {
+        "status": "HOLD_EVIDENCE_REQUIRED",
+        "next_gate": "Prove relation and operation-specific ACL plus positive authorized replacement where required.",
+        "independent_review_required": true
+      }
     },
     {
       "id": "policies|018_provas_gabarito.sql|676|staff_read_answer_key",
@@ -1782,7 +2139,12 @@
       "source_sha256": "60b27e4d11be8a83a6f25b23013a0f2dcef0c6e1785d7b6d0d1b148678f2b375",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
       "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED"
+      "closure_state": "OPEN_EVIDENCE_REQUIRED",
+      "review_disposition": {
+        "status": "HOLD_EVIDENCE_REQUIRED",
+        "next_gate": "Prove relation and operation-specific ACL plus positive authorized replacement where required.",
+        "independent_review_required": true
+      }
     },
     {
       "id": "policies|018_provas_gabarito.sql|683|admin_write_exam_track",
@@ -1791,7 +2153,12 @@
       "source_sha256": "9eed3e9d106e95a6ad7afa72a7de9d7410ba6059a3b8f5d963eb2ab3962c3ffe",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
       "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED"
+      "closure_state": "OPEN_EVIDENCE_REQUIRED",
+      "review_disposition": {
+        "status": "HOLD_EVIDENCE_REQUIRED",
+        "next_gate": "Prove relation and operation-specific ACL plus positive authorized replacement where required.",
+        "independent_review_required": true
+      }
     },
     {
       "id": "policies|018_provas_gabarito.sql|684|admin_read_exam_form",
@@ -1800,7 +2167,12 @@
       "source_sha256": "0d270593f033741cfa4cd2a7f12e0238a10bf9df3517bcbfeefeb9040afdfcda",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
       "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED"
+      "closure_state": "OPEN_EVIDENCE_REQUIRED",
+      "review_disposition": {
+        "status": "HOLD_EVIDENCE_REQUIRED",
+        "next_gate": "Prove relation and operation-specific ACL plus positive authorized replacement where required.",
+        "independent_review_required": true
+      }
     },
     {
       "id": "policies|018_provas_gabarito.sql|685|admin_write_exam_form",
@@ -1809,7 +2181,12 @@
       "source_sha256": "25d82009362abbc2604e3302dc2e13e73419a0e2507f735eb08cc305aa96d97e",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
       "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED"
+      "closure_state": "OPEN_EVIDENCE_REQUIRED",
+      "review_disposition": {
+        "status": "HOLD_EVIDENCE_REQUIRED",
+        "next_gate": "Prove relation and operation-specific ACL plus positive authorized replacement where required.",
+        "independent_review_required": true
+      }
     },
     {
       "id": "policies|018_provas_gabarito.sql|686|admin_read_exam_form_item",
@@ -1818,7 +2195,12 @@
       "source_sha256": "13bc55de410f45cdf6488963c8e8ddab6dde1eb9b353ee0662b696e6e1db7351",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
       "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED"
+      "closure_state": "OPEN_EVIDENCE_REQUIRED",
+      "review_disposition": {
+        "status": "HOLD_EVIDENCE_REQUIRED",
+        "next_gate": "Prove relation and operation-specific ACL plus positive authorized replacement where required.",
+        "independent_review_required": true
+      }
     },
     {
       "id": "policies|018_provas_gabarito.sql|687|admin_write_exam_form_item",
@@ -1827,7 +2209,12 @@
       "source_sha256": "2c7e496f5b8ea1a6938a03467937376f0affaef9754a3d152575bfd263ea278c",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
       "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED"
+      "closure_state": "OPEN_EVIDENCE_REQUIRED",
+      "review_disposition": {
+        "status": "HOLD_EVIDENCE_REQUIRED",
+        "next_gate": "Prove relation and operation-specific ACL plus positive authorized replacement where required.",
+        "independent_review_required": true
+      }
     },
     {
       "id": "policies|018_provas_gabarito.sql|688|admin_read_answer_key",
