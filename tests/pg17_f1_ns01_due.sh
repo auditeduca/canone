@@ -144,6 +144,39 @@ RESET ROLE;
 ROLLBACK;
 SQL
 echo PASS_F1_DUE_VIEW_CANDIDATE_NEGATIVE
+# F1 admin overview: minimal CI-only projection, no client or service grant.
+# Managed Auth email/status/last-login and administrative API remain F8/F5 holds.
+pg <<'SQL'
+BEGIN;
+CREATE VIEW canone_admin.v_user_overview_ci WITH (security_invoker=true) AS
+SELECT a.id, p.display_name, p.onboarded_at,
+ (SELECT count(*) FROM canone_commerce.subscription s
+  WHERE s.user_id=a.id AND s.status='ativa') AS active_subscriptions,
+ (SELECT count(*) FROM canone_learning.review_event e WHERE e.user_id=a.id) AS review_events,
+ (SELECT max(e.reviewed_at) FROM canone_learning.review_event e WHERE e.user_id=a.id) AS last_activity,
+ (SELECT count(*) FROM canone_learning.favorite f WHERE f.user_id=a.id) AS favorites
+FROM auth.users a LEFT JOIN canone_identity.user_profile p ON p.user_id=a.id;
+REVOKE ALL ON canone_admin.v_user_overview_ci FROM PUBLIC,anon,authenticated,service_role;
+DO $admin$
+DECLARE r text; n bigint;
+BEGIN
+ FOREACH r IN ARRAY ARRAY['anon','authenticated','service_role'] LOOP
+  IF pg_catalog.has_any_column_privilege(r,'canone_admin.v_user_overview_ci','SELECT') THEN
+   RAISE EXCEPTION 'F1_ADMIN_OVERVIEW_EXPOSED %',r;
+  END IF;
+ END LOOP;
+ SELECT count(*) INTO n FROM canone_admin.v_user_overview_ci;
+ IF n<>(SELECT count(*) FROM auth.users) OR n=0 THEN
+  RAISE EXCEPTION 'F1_ADMIN_OVERVIEW_CARDINALITY %',n;
+ END IF;
+ IF EXISTS (SELECT 1 FROM canone_admin.v_user_overview_ci
+  WHERE active_subscriptions<0 OR review_events<0 OR favorites<0) THEN
+  RAISE EXCEPTION 'F1_ADMIN_OVERVIEW_INVALID_AGGREGATE';
+ END IF;
+END $admin$;
+ROLLBACK;
+SQL
+echo PASS_F1_ADMIN_OVERVIEW_MINIMAL_CANDIDATE
 for role in authenticated anon;do
  if db "SET ROLE $role; SELECT * FROM canone_ops.srs_due_private_ci();" >/tmp/canone-f1-ns01-denial 2>&1;then
   echo "FAIL_BROWSER_SQL_EXECUTE_EXPOSED_$role";exit 1
