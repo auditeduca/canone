@@ -311,6 +311,77 @@ END $positive$;
 ROLLBACK;
 SQL
 echo PASS_F1_BATCH_EDITORIAL_TRANSITION_PUBLICATION
+# F1-E1: role resolution candidates. Only trusted server context may supply
+# auth.uid(); synthetic auth in this disposable cluster is NOT managed Auth.
+pg <<'SQL'
+BEGIN;
+SET LOCAL search_path=pg_catalog;
+CREATE FUNCTION canone_ops.current_area_ci() RETURNS text
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $area$
+ SELECT COALESCE((
+  SELECT r.scope FROM canone_identity.user_role g
+  JOIN canone_identity.role r ON r.key=g.role_key
+  WHERE g.user_id=auth.uid() AND g.revoked_at IS NULL
+    AND g.granted_at<=now() AND (g.valid_until IS NULL OR g.valid_until>now())
+    AND r.scope IN ('staff','admin') AND NOT r.requires_subscription
+  ORDER BY CASE r.scope WHEN 'admin' THEN 0 ELSE 1 END,r.key LIMIT 1
+ ),'public')
+$area$;
+CREATE FUNCTION canone_ops.is_staff_ci() RETURNS boolean
+LANGUAGE sql STABLE SECURITY INVOKER SET search_path=pg_catalog AS $staff$
+ SELECT canone_ops.current_area_ci() IN ('staff','admin')
+$staff$;
+CREATE FUNCTION canone_ops.current_request_id_ci() RETURNS text
+LANGUAGE sql STABLE SECURITY INVOKER SET search_path=pg_catalog AS $req$
+ SELECT CASE WHEN current_setting('app.request_id',true) ~ '^[A-Za-z0-9_-]{1,128}for role in authenticated anon;do
+ if db "SET ROLE $role; SELECT * FROM canone_ops.srs_due_private_ci();" >/tmp/canone-f1-ns01-denial 2>&1;then
+  echo "FAIL_BROWSER_SQL_EXECUTE_EXPOSED_$role";exit 1
+ fi
+ grep -q 'permission denied' /tmp/canone-f1-ns01-denial || { cat /tmp/canone-f1-ns01-denial;exit 1; }
+done
+rm -f /tmp/canone-f1-ns01-denial
+pg < tests/sql/f1_ns01_due_owner_tests_ephemeral.sql
+[[ "$(db "SELECT count(*) FROM auth.users WHERE id IN ('66666666-6666-4666-8666-666666666666','77777777-7777-4777-8777-777777777777');")" == 0 ]] ||
+ { echo FAIL_TEST_FIXTURE_PERSISTED;exit 1; }
+echo PASS_F1_NS01_SRS_DUE_CANDIDATE two_users=isolated browser=denied entitlement=revoked limit=bounded
+
+ THEN current_setting('app.request_id',true) ELSE NULL END
+$req$;
+REVOKE ALL ON FUNCTION canone_ops.current_area_ci(),canone_ops.is_staff_ci(),canone_ops.current_request_id_ci() FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION canone_ops.current_area_ci(),canone_ops.is_staff_ci(),canone_ops.current_request_id_ci() TO service_role;
+INSERT INTO auth.users(id) VALUES ('e1111111-1111-4111-8111-111111111111'),('e2222222-2222-4222-8222-222222222222');
+INSERT INTO canone_identity.role(key,label,scope) VALUES ('f1-ci-staff','Synthetic staff','staff'),('f1-ci-admin','Synthetic admin','admin');
+INSERT INTO canone_identity.user_role(user_id,role_key,granted_at,valid_until,revoked_at) VALUES
+ ('e1111111-1111-4111-8111-111111111111','f1-ci-staff',now()-interval '1 hour',now()+interval '1 hour',NULL),
+ ('e1111111-1111-4111-8111-111111111111','f1-ci-admin',now()-interval '2 hours',now()-interval '1 hour',NULL),
+ ('e2222222-2222-4222-8222-222222222222','f1-ci-admin',now()+interval '1 hour',NULL,NULL),
+ ('e2222222-2222-4222-8222-222222222222','f1-ci-staff',now()-interval '2 hours',NULL,now()-interval '1 hour');
+DO $acl$ BEGIN
+ IF has_function_privilege('authenticated','canone_ops.current_area_ci()','EXECUTE')
+ OR has_function_privilege('anon','canone_ops.is_staff_ci()','EXECUTE') THEN
+ RAISE EXCEPTION 'F1_ROLE_FUNCTION_EXPOSED'; END IF;
+END $acl$;
+SET LOCAL ROLE service_role;
+SELECT set_config('request.jwt.claim.sub','e1111111-1111-4111-8111-111111111111',true);
+DO $positive$ BEGIN
+ IF canone_ops.current_area_ci()<>'staff' OR NOT canone_ops.is_staff_ci() THEN RAISE EXCEPTION 'F1_STAFF_RESOLUTION'; END IF;
+END $positive$;
+SELECT set_config('request.jwt.claim.sub','e2222222-2222-4222-8222-222222222222',true);
+SELECT set_config('app.current_area','admin',true);
+SELECT set_config('app.request_id','synthetic-123',true);
+DO $negative$ BEGIN
+ IF canone_ops.is_staff_ci() OR canone_ops.current_area_ci()<>'public' THEN RAISE EXCEPTION 'F1_FORGED_OR_INVALID_ROLE'; END IF;
+ IF canone_ops.current_request_id_ci() IS DISTINCT FROM 'synthetic-123' THEN RAISE EXCEPTION 'F1_REQUEST_ID'; END IF;
+END $negative$;
+SELECT set_config('request.jwt.claim.sub','',true);
+SELECT set_config('app.request_id','invalid request id',true);
+DO $anonymous$ BEGIN
+ IF canone_ops.is_staff_ci() OR canone_ops.current_request_id_ci() IS NOT NULL THEN RAISE EXCEPTION 'F1_ANONYMOUS_OR_INVALID_REQUEST'; END IF;
+END $anonymous$;
+RESET ROLE;
+ROLLBACK;
+SQL
+echo PASS_F1_BATCH_ROLE_RESOLUTION
 for role in authenticated anon;do
  if db "SET ROLE $role; SELECT * FROM canone_ops.srs_due_private_ci();" >/tmp/canone-f1-ns01-denial 2>&1;then
   echo "FAIL_BROWSER_SQL_EXECUTE_EXPOSED_$role";exit 1
