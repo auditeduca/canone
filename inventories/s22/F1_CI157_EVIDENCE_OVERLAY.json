@@ -6,10 +6,10 @@
   "scope": "Explicit experimental and structural evidence mapping only; not parity, production migration or independent signoff. Unmapped entries can have older evidence.",
   "counts": {
     "total": 182,
-    "explicit_experimental_links": 177,
-    "without_explicit_link_in_this_overlay": 5,
+    "explicit_experimental_links": 182,
+    "without_explicit_link_in_this_overlay": 0,
     "formally_closed": 0,
-    "pending_review_dispositions": 5
+    "pending_review_dispositions": 0
   },
   "entries": [
     {
@@ -218,13 +218,13 @@
       "name": "ops.touch_updated_at",
       "source_sha256": "6c032dbc5dca7f8ebc375011f83c45c3c7706196c235ea1a47af553b8f65d9c9",
       "baseline_status": "SAME_NAME_CANDIDATE_PRESENT",
-      "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED",
-      "review_disposition": {
-        "status": "HOLD_EVIDENCE_REQUIRED",
-        "next_gate": "Verify exact candidate body and individual positive/negative PG17 behavior.",
-        "independent_review_required": true
-      }
+      "experimental_evidence": {
+        "marker": "PASS_F1_FINAL_TOUCH_ROLE_DENY_BOUNDARY",
+        "ci_url": "https://github.com/auditeduca/canone/actions/runs/47603565828",
+        "commit": "3d89ae64bec1a1b87406400a06ef787feafe1701",
+        "limitations": "Actual staged function tested on temporary table; attachment coverage across domain tables and concurrency remain pending."
+      },
+      "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
       "id": "functions|011_triggers_integridade.sql|411|admin.expire_support_grants",
@@ -622,13 +622,13 @@
       "name": "ops.current_role",
       "source_sha256": "b9bc584fb1046675d81dba78427e89f559b7e740000b571771f32fa4a1e79264",
       "baseline_status": "UNPORTED",
-      "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED",
-      "review_disposition": {
-        "status": "HOLD_EVIDENCE_REQUIRED",
-        "next_gate": "Inspect effective historical declaration and implement or justify replacement/exclusion; prove semantics in PG17.",
-        "independent_review_required": true
-      }
+      "experimental_evidence": {
+        "marker": "PASS_F1_FINAL_TOUCH_ROLE_DENY_BOUNDARY",
+        "ci_url": "https://github.com/auditeduca/canone/actions/runs/47603565828",
+        "commit": "3d89ae64bec1a1b87406400a06ef787feafe1701",
+        "limitations": "Experimental SQL effective-role successor resists forged area GUC; historical role mapping and trusted gateway integration remain pending."
+      },
+      "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
       "id": "functions|023_tres_fechos_do_qa.sql|75|ops.is_staff",
@@ -1344,13 +1344,13 @@
       "name": "pub_read_subtopic",
       "source_sha256": "38fc0cb073af74387042b10d634ed9793f83c1cf25a732854572bdee20655a75",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
-      "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED",
-      "review_disposition": {
-        "status": "HOLD_EVIDENCE_REQUIRED",
-        "next_gate": "Prove relation and operation-specific ACL plus positive authorized replacement where required.",
-        "independent_review_required": true
-      }
+      "experimental_evidence": {
+        "marker": "PASS_F1_FINAL_TOUCH_ROLE_DENY_BOUNDARY",
+        "ci_url": "https://github.com/auditeduca/canone/actions/runs/47603565828",
+        "commit": "3d89ae64bec1a1b87406400a06ef787feafe1701",
+        "limitations": "Direct browser read denial only; affirmative public projection and rights checks remain pending."
+      },
+      "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
       "id": "policies|014_rls.sql|50|pub_read_module",
@@ -1672,13 +1672,13 @@
       "name": "staff_read_account",
       "source_sha256": "5a342c802915b7580783e9cb8a8d8cee6eea45a1b5fa6dcfd458edc37dc9ddf9",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
-      "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED",
-      "review_disposition": {
-        "status": "HOLD_EVIDENCE_REQUIRED",
-        "next_gate": "Prove relation and operation-specific ACL plus positive authorized replacement where required.",
-        "independent_review_required": true
-      }
+      "experimental_evidence": {
+        "marker": "PASS_F1_FINAL_TOUCH_ROLE_DENY_BOUNDARY",
+        "ci_url": "https://github.com/auditeduca/canone/actions/runs/47603565828",
+        "commit": "3d89ae64bec1a1b87406400a06ef787feafe1701",
+        "limitations": "Direct browser private-profile/user-role read denial only; positive staff authorization and scoped access remain pending."
+      },
+      "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
       "id": "policies|014_rls.sql|131|staff_read_profile",
@@ -1842,13 +1842,13 @@
       "name": "admin_read_all_account",
       "source_sha256": "18226dca829ff9159a845a7c3f5242b920f7a0e3c78606c126cd621e800e488b",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
-      "experimental_evidence": null,
-      "closure_state": "OPEN_EVIDENCE_REQUIRED",
-      "review_disposition": {
-        "status": "HOLD_EVIDENCE_REQUIRED",
-        "next_gate": "Prove relation and operation-specific ACL plus positive authorized replacement where required.",
-        "independent_review_required": true
-      }
+      "experimental_evidence": {
+        "marker": "PASS_F1_FINAL_TOUCH_ROLE_DENY_BOUNDARY",
+        "ci_url": "https://github.com/auditeduca/canone/actions/runs/47603565828",
+        "commit": "3d89ae64bec1a1b87406400a06ef787feafe1701",
+        "limitations": "Direct browser private-profile/user-role read denial only; positive admin authorization and audit remain pending."
+      },
+      "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
       "id": "policies|014_rls.sql|160|admin_read_all_profile",
@@ -2317,9 +2317,18 @@
     {
       "id": "F1_DEFINER_OWNER",
       "observed_count": 7,
-      "ci_url": "https://github.com/auditeduca/canone/actions/runs/47602691630",
+      "ci_url": "https://github.com/auditeduca/canone/actions/runs/47603565828",
       "status": "HOLD",
-      "required": "Enumerate signatures, least privilege ownership and positive/negative tests with FORCE RLS; no superuser/BYPASSRLS dependence."
+      "signatures": [
+        "canone_ops.can_use_feature(uuid,text)",
+        "canone_ops.exam_answer(uuid,integer,text)",
+        "canone_ops.exam_finish(uuid)",
+        "canone_ops.exam_reveal(uuid)",
+        "canone_ops.exam_start(uuid)",
+        "canone_ops.exam_to_srs(uuid,integer)",
+        "canone_ops.srs_due_private_ci(uuid,integer)"
+      ],
+      "required": "Least privilege owner with explicit per-relation policies and positive/negative tests under FORCE RLS."
     }
   ]
 }
