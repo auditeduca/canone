@@ -1394,7 +1394,7 @@ REVOKE ALL ON FUNCTION canone_ops.verify_corpus_bytes_ci(bytea,text) FROM PUBLIC
 DO $b8_hash$
 DECLARE raw bytea; actual text; p jsonb; b uuid; fm uuid;
 BEGIN
- SELECT payload-'source_sha256' INTO STRICT p FROM canone_intake_ci.corpus_batch WHERE source_key='b2-good';
+ SELECT payload-'source_sha256' INTO STRICT p FROM canone_intake_ci.corpus_batch WHERE source_key='b2-good' AND source_sha256=repeat('b',64) AND state='validated';
  p:=jsonb_set(p,'{id}','"b8-verified"');
  raw:=convert_to(p::text,'UTF8');
  actual:=encode(sha256(raw),'hex');
