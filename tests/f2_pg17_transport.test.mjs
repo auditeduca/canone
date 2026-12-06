@@ -18,7 +18,7 @@ test('real connection loss in active transaction discards backend and restores i
   const injected={connect:async()=>{
    const c=await pool.connect();
    const pid=(await c.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
-   return {query:async(sql,args)=>{
+   return {on:(...args)=>c.on(...args),removeListener:(...args)=>c.removeListener(...args),query:async(sql,args)=>{
     if(armed&&sql.startsWith('SELECT canone_ops.exam_start')){
      armed=false;killedPid=pid;
      assert.equal((await admin.query('SELECT pg_terminate_backend($1,5000) AS killed',[pid])).rows[0].killed,true);

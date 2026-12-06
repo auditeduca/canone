@@ -125,6 +125,10 @@ export function makePgExecutor({ pool }) {
       throw new GatewayError(403, 'FORBIDDEN');
     }
     const client = await pool.connect();
+    let transportError = false;
+    const onClientError = () => { transportError = true; };
+    // A checked-out pg client can emit errors between queries. Keep a listener until release.
+    if (typeof client.on === 'function') client.on('error', onClientError);
     let begun = false;
     let discard = false;
     let committing = false;
@@ -164,6 +168,9 @@ export function makePgExecutor({ pool }) {
       if (err?.code === '23503') throw new GatewayError(404, 'OBJECT_NOT_FOUND');
       if (err?.code === '23514') throw new GatewayError(409, 'ACTION_NOT_ALLOWED');
       throw new GatewayError(503, 'DATABASE_UNAVAILABLE');
-    } finally { client.release(discard ? true : undefined); }
+    } finally {
+      try { client.release(discard || transportError ? true : undefined); }
+      finally { if (typeof client.removeListener === 'function') client.removeListener('error', onClientError); }
+    }
   };
 }

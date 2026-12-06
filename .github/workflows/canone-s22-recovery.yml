@@ -88,43 +88,10 @@ jobs:
         run: |
           python3 tools/convert_canone_attempt_srs.py --root . --check
           python3 -m unittest discover -s tests -p 'test_canone_attempt_srs.py' -v
-      - name: F1 master offline — C/D/F/G
-        run: bash tests/f1_master_integrated.sh offline
+      - name: F1-F8 integrated offline execution and audit
+        run: bash tests/canone_all_phases.sh offline
       - name: F1 NS01 SRS due private contract static tests
         run: python3 -m unittest discover -s tests -p 'test_f1_ns01_due_contract.py' -v
-      - name: NS-04 student controller — synthetic UI state and same-origin gateway contract
-        shell: bash
-        run: node --test tests/ns04_student_frontend.test.mjs
-      - name: F4-04D remaining 64 groups original objectives and immutable pilot check
-        run: |
-          python3 tools/f4_remaining_objectives_gate.py
-          python3 -m unittest discover -s tests -p 'test_f4_remaining_objectives_gate.py' -v
-      - name: F4-04C CFC official 2026 revision impact notices and effectiveness hold
-        run: |
-          python3 tools/f4_norm_revision_gate.py
-          python3 -m unittest discover -s tests -p 'test_f4_norm_revision_gate.py' -v
-      - name: F4-04B original learning objectives pilot lineage and review holds
-        run: |
-          python3 tools/f4_objective_pilot_gate.py
-          python3 -m unittest discover -s tests -p 'test_f4_objective_pilot_gate.py' -v
-      - name: F4-04 Annex II structural atomization with duplicate labels and norm holds
-        run: |
-          python3 tools/f4_atomization_gate.py
-          python3 -m unittest discover -s tests -p 'test_f4_atomization_gate.py' -v
-      - name: F4-02 EQT six separate modalidades and discursive exam source gate
-        run: |
-          python3 tools/f4_eqt_modalities.py
-          python3 -m unittest discover -s tests -p 'test_f4_eqt_modalities.py' -v
-      - name: F4-01 primary source, exam edition and curriculum gate
-        run: |
-          python3 tools/f4_official_source_curriculum.py --check
-          python3 -m unittest discover -s tests -p 'test_f4_official_source_curriculum.py' -v
-      - name: F3 React API contract security tests (no network database)
-        run: node --experimental-strip-types --test tests/f3_react_gateway_contract.test.mjs
-      - name: F3 validate historical frontend crosswalk and source integrity
-        run: |
-          python3 tools/verify_f3_reconciliation.py
-          python3 -m unittest discover -s tests -p 'test_f3_reconciliation.py' -v
       - name: Recreate a synthetic fixture for omitted editorial sample IDs
         shell: bash
         run: |
@@ -242,22 +209,13 @@ jobs:
           CANONE_CI_PG17_ONLY: "yes"
           CANONE_CI_PG17_CONTAINER: ${{ job.services.pg17.id }}
         run: bash tests/pg17_alpha9_entitlement.sh
-      - name: F1 A+B integrated database and real HTTP (synthetic Auth only)
-        shell: bash
+      - name: F1-F2 integrated PG17 execution (synthetic Auth only)
         env:
           CANONE_CI_PG17_ONLY: "yes"
           CANONE_SYNTHETIC_TEST_ONLY: "1"
           CANONE_CI_PG17_CONTAINER: ${{ job.services.pg17.id }}
           CANONE_CI_PG17_PORT: ${{ job.services.pg17.ports[5432] }}
-        run: bash tests/f1_master_integrated.sh pg17
-
-      - name: F2 alpha12 real PG17 transport loss and recovery
-        env:
-          CANONE_CI_PG17_ONLY: "yes"
-          CANONE_SYNTHETIC_TEST_ONLY: "1"
-          CANONE_CI_PG17_CONTAINER: ${{ job.services.pg17.id }}
-          CANONE_CI_PG17_PORT: ${{ job.services.pg17.ports[5432] }}
-        run: node --test tests/f2_pg17_transport.test.mjs
+        run: bash tests/canone_all_phases.sh pg17
 
       - name: Install pinned Chromium for REAL F3 browser + PG17
         run: |
