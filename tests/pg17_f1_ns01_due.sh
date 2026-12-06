@@ -1486,7 +1486,8 @@ GRANT SELECT(id,exam_form_id,status) ON canone_learning.answer_key TO canone_exa
 GRANT SELECT(answer_key_id,ordinal,correct_option,is_annulled) ON canone_learning.answer_key_entry TO canone_exam_answer_owner_ci;
 GRANT SELECT(attempt_id,ordinal,item_id,chosen_option,verdict,answered_at),INSERT(attempt_id,ordinal,item_id,chosen_option,verdict),UPDATE(chosen_option,verdict,answered_at) ON canone_learning.exam_attempt_answer TO canone_exam_answer_owner_ci;
 CREATE POLICY f1_answer_attempt_read ON canone_learning.exam_attempt FOR SELECT TO canone_exam_answer_owner_ci USING(user_id=(SELECT auth.uid()));
-CREATE POLICY f1_answer_attempt_write ON canone_learning.exam_attempt FOR UPDATE TO canone_exam_answer_owner_ci USING(user_id=(SELECT auth.uid()) AND status='em_andamento') WITH CHECK(user_id=(SELECT auth.uid()) AND status='em_andamento');
+-- SELECT FOR UPDATE needs visibility of own closed attempts; WITH CHECK still prohibits writes to them.
+CREATE POLICY f1_answer_attempt_write ON canone_learning.exam_attempt FOR UPDATE TO canone_exam_answer_owner_ci USING(user_id=(SELECT auth.uid())) WITH CHECK(user_id=(SELECT auth.uid()) AND status='em_andamento');
 CREATE POLICY f1_answer_form ON canone_learning.exam_form_item FOR SELECT TO canone_exam_answer_owner_ci USING(EXISTS(SELECT 1 FROM canone_learning.exam_attempt a WHERE a.exam_form_id=exam_form_item.exam_form_id AND a.user_id=(SELECT auth.uid()) AND a.status='em_andamento'));
 CREATE POLICY f1_answer_key ON canone_learning.answer_key FOR SELECT TO canone_exam_answer_owner_ci USING(status='definitivo' AND EXISTS(SELECT 1 FROM canone_learning.exam_attempt a WHERE a.exam_form_id=answer_key.exam_form_id AND a.user_id=(SELECT auth.uid()) AND a.status='em_andamento'));
 CREATE POLICY f1_answer_entry ON canone_learning.answer_key_entry FOR SELECT TO canone_exam_answer_owner_ci USING(EXISTS(SELECT 1 FROM canone_learning.answer_key k WHERE k.id=answer_key_entry.answer_key_id AND k.status='definitivo'));
