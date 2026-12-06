@@ -1,0 +1,3 @@
+# I03 — durable original draft corpus rehearsal
+
+New isolated database cloned from ephemeral PG17 baseline; import commits only inside the disposable database, then a new pool reads exact 20 preliminary keys, draft state and import receipt. Cleanup drops clone and test-only intake role. Existing rollback test remains intact. The existing importer is streamed with a narrowly expanded database allowlist for the clone; no permanent guard change. This proves corpus durability, not persistent student attempts, SRS, React integration, or managed Auth. The test reads as CI admin for evidence and checks browser schema denial. No production changes.

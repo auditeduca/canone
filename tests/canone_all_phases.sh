@@ -78,6 +78,7 @@ if [[ "$scope" == pg17 || "$scope" == all ]]; then
  run F1_PG17 bash tests/f1_master_integrated.sh pg17
  run F2_PG17 node --test tests/f2_pg17_transport.test.mjs
  run V03_PG17 bash tests/p0_original_import_pg17.sh
+ run I03_PG17 bash tests/i03_original_attempt_pg17.sh
 fi
 python3 - "$tmp/results" "$scope" <<'PY'
 import json,sys,os

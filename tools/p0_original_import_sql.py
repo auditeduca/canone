@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Generate a rollback-only import probe using the existing guarded corpus importer."""
-import json,hashlib
+import json,hashlib,sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 bank=json.loads((ROOT/"content/cfc/p0_original_question_bank_v1.json").read_text())
@@ -18,4 +18,7 @@ IF (SELECT count(*) FROM canone_learning.exam_form_item fi JOIN canone_learning.
 IF (SELECT count(*) FROM canone_learning.answer_key_entry e JOIN canone_learning.answer_key k ON k.id=e.answer_key_id WHERE k.exam_form_id=fm AND k.status='preliminar')<>20 THEN RAISE EXCEPTION 'P0_KEY_COUNT'; END IF;
 IF EXISTS(SELECT 1 FROM canone_learning.exam_form_item fi JOIN canone_learning.item i ON i.id=fi.item_id JOIN canone_editorial.content_item c ON c.id=i.content_item_id WHERE fi.exam_form_id=fm AND c.state<>'rascunho') THEN RAISE EXCEPTION 'P0_PUBLICATION'; END IF;
 END $pilot$;
-ROLLBACK;""")
+""")
+if sys.argv[1:]==["--commit-ephemeral"]: print("COMMIT;")
+elif not sys.argv[1:]: print("ROLLBACK;")
+else: raise SystemExit("INVALID_MODE")
