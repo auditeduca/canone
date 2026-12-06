@@ -46,6 +46,25 @@ BEGIN
 END $acl$;
 SQL
 echo PASS_F1_PRIVATE_FUNCTION_ACL seven_functions=checked browser=denied public=denied service=allowed
+# Verify RLS enforcement on every ordinary/partitioned table in Cânone schemas.
+pg <<'SQL'
+DO $rls$
+DECLARE t record; n integer:=0;
+BEGIN
+ FOR t IN SELECT c.oid,c.relname,nsp.nspname,c.relrowsecurity,c.relforcerowsecurity
+ FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace nsp ON nsp.oid=c.relnamespace
+ WHERE nsp.nspname LIKE 'canone!_%' ESCAPE '!' AND c.relkind IN ('r','p')
+ LOOP
+  n:=n+1;
+  IF NOT t.relrowsecurity OR NOT t.relforcerowsecurity THEN
+   RAISE EXCEPTION 'F1_RLS_NOT_FORCED %.%',t.nspname,t.relname;
+  END IF;
+ END LOOP;
+ IF n<89 THEN RAISE EXCEPTION 'F1_RLS_INCOMPLETE_INVENTORY %',n; END IF;
+ RAISE NOTICE 'F1_RLS_TABLES_CHECKED %',n;
+END $rls$;
+SQL
+echo PASS_F1_RLS_TABLE_COVERAGE
 for role in authenticated anon;do
  if db "SET ROLE $role; SELECT * FROM canone_ops.srs_due_private_ci();" >/tmp/canone-f1-ns01-denial 2>&1;then
   echo "FAIL_BROWSER_SQL_EXECUTE_EXPOSED_$role";exit 1
