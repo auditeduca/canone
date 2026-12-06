@@ -803,6 +803,90 @@ BEGIN
 END $cleanup$;
 SQL
 echo PASS_F1_COMBINED_F3_F4_F5_G_SECURITY_RECOVERY
+# F1: candidate answer-key integrity contracts. Disposable DDL/fixtures only.
+pg <<'SQL'
+BEGIN;
+SET LOCAL search_path=pg_catalog;
+CREATE FUNCTION canone_learning.check_answer_key_entry_ci() RETURNS trigger
+LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog AS $entry$
+DECLARE form_id uuid; expected integer; item_v uuid;
+BEGIN
+ SELECT k.exam_form_id,t.question_count INTO form_id,expected FROM canone_learning.answer_key k
+ JOIN canone_learning.exam_form f ON f.id=k.exam_form_id JOIN canone_taxonomy.exam_track t ON t.id=f.exam_track_id
+ WHERE k.id=NEW.answer_key_id;
+ IF NOT FOUND THEN RAISE EXCEPTION 'F1_KEY_NOT_FOUND' USING ERRCODE='23503'; END IF;
+ SELECT item_id INTO item_v FROM canone_learning.exam_form_item WHERE exam_form_id=form_id AND ordinal=NEW.ordinal;
+ IF NEW.ordinal<1 OR NEW.ordinal>expected OR item_v IS NULL THEN RAISE EXCEPTION 'F1_KEY_POSITION' USING ERRCODE='23514'; END IF;
+ IF NOT NEW.is_annulled AND NOT EXISTS(SELECT 1 FROM canone_learning.item_option WHERE item_id=item_v AND ordinal=NEW.correct_option) THEN RAISE EXCEPTION 'F1_KEY_OPTION' USING ERRCODE='23514'; END IF;
+ RETURN NEW;
+END $entry$;
+CREATE FUNCTION canone_learning.check_answer_key_lineage_ci() RETURNS trigger
+LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog AS $lineage$
+BEGIN
+ IF NEW.supersedes_id IS NOT NULL AND (NEW.status<>'definitivo' OR NEW.supersedes_id=NEW.id OR NOT EXISTS(
+ SELECT 1 FROM canone_learning.answer_key k WHERE k.id=NEW.supersedes_id AND k.exam_form_id=NEW.exam_form_id AND k.status='preliminar')) THEN
+ RAISE EXCEPTION 'F1_KEY_LINEAGE' USING ERRCODE='23514'; END IF;
+ RETURN NEW;
+END $lineage$;
+CREATE FUNCTION canone_learning.assert_answer_key_complete_ci(p_key uuid) RETURNS void
+LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog AS $complete$
+DECLARE k record; n integer; lo integer; hi integer;
+BEGIN
+ SELECT a.status,a.exam_form_id,t.question_count INTO k FROM canone_learning.answer_key a JOIN canone_learning.exam_form f ON f.id=a.exam_form_id JOIN canone_taxonomy.exam_track t ON t.id=f.exam_track_id WHERE a.id=p_key;
+ IF NOT FOUND OR k.status<>'definitivo' THEN RETURN; END IF;
+ SELECT count(*),min(ordinal),max(ordinal) INTO n,lo,hi FROM canone_learning.exam_form_item WHERE exam_form_id=k.exam_form_id;
+ IF n<>k.question_count OR lo IS DISTINCT FROM 1 OR hi IS DISTINCT FROM k.question_count THEN RAISE EXCEPTION 'F1_FORM_INCOMPLETE' USING ERRCODE='23514'; END IF;
+ SELECT count(*),min(ordinal),max(ordinal) INTO n,lo,hi FROM canone_learning.answer_key_entry WHERE answer_key_id=p_key;
+ IF n<>k.question_count OR lo IS DISTINCT FROM 1 OR hi IS DISTINCT FROM k.question_count THEN RAISE EXCEPTION 'F1_KEY_INCOMPLETE' USING ERRCODE='23514'; END IF;
+END $complete$;
+CREATE FUNCTION canone_learning.check_exam_track_numbers_ci() RETURNS trigger
+LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog AS $track$
+DECLARE e record;
+BEGIN
+ IF NEW.track_code<>'suficiencia' THEN RETURN NEW; END IF;
+ SELECT question_count,passing_score INTO e FROM canone_taxonomy.exam_edition WHERE id=NEW.exam_edition_id;
+ IF (e.question_count IS NOT NULL AND NEW.question_count<>e.question_count) OR
+ (e.passing_score IS NOT NULL AND NEW.passing_score IS NOT NULL AND NEW.passing_score<>e.passing_score) THEN RAISE EXCEPTION 'F1_TRACK_NUMBERS' USING ERRCODE='23514'; END IF;
+ RETURN NEW;
+END $track$;
+CREATE TRIGGER f1_ci_entry_check BEFORE INSERT OR UPDATE ON canone_learning.answer_key_entry FOR EACH ROW EXECUTE FUNCTION canone_learning.check_answer_key_entry_ci();
+CREATE TRIGGER f1_ci_key_lineage BEFORE INSERT OR UPDATE ON canone_learning.answer_key FOR EACH ROW EXECUTE FUNCTION canone_learning.check_answer_key_lineage_ci();
+CREATE TRIGGER f1_ci_track_numbers BEFORE INSERT OR UPDATE ON canone_taxonomy.exam_track FOR EACH ROW EXECUTE FUNCTION canone_learning.check_exam_track_numbers_ci();
+REVOKE ALL ON FUNCTION canone_learning.check_answer_key_entry_ci(),canone_learning.check_answer_key_lineage_ci(),canone_learning.assert_answer_key_complete_ci(uuid),canone_learning.check_exam_track_numbers_ci() FROM PUBLIC,anon,authenticated,service_role;
+INSERT INTO canone_taxonomy.exam_edition(id,code,label,edition_number,year,application_date,question_count,passing_score,status)
+ VALUES('fb111111-1111-4111-8111-111111111111','f1-key-ci','Synthetic edition',1,2026,'2026-01-01',2,1,'realizada');
+DO $track_test$ BEGIN
+ BEGIN INSERT INTO canone_taxonomy.exam_track(exam_edition_id,track_code,label,question_count,passing_score) VALUES('fb111111-1111-4111-8111-111111111111','suficiencia','Synthetic invalid',3,1); RAISE EXCEPTION 'F1_TRACK_BAD_COUNT_ACCEPTED'; EXCEPTION WHEN check_violation THEN NULL; END;
+END $track_test$;
+INSERT INTO canone_taxonomy.exam_track(id,exam_edition_id,track_code,label,question_count,passing_score)
+ VALUES('fb222222-2222-4222-8222-222222222222','fb111111-1111-4111-8111-111111111111','suficiencia','Synthetic track',2,1);
+INSERT INTO canone_editorial.source(id,key,kind,title) VALUES('fb333333-3333-4333-8333-333333333333','f1-key-ci','interno','Synthetic evidence');
+INSERT INTO canone_learning.exam_form(id,exam_track_id,form_code,form_label) VALUES
+ ('fb444444-4444-4444-8444-444444444444','fb222222-2222-4222-8222-222222222222','T01','Synthetic A'),
+ ('fb555555-5555-4555-8555-555555555555','fb222222-2222-4222-8222-222222222222','T02','Synthetic B');
+INSERT INTO canone_learning.exam_form_item(exam_form_id,ordinal,item_id) VALUES
+ ('fb444444-4444-4444-8444-444444444444',1,'00000000-0000-4000-8000-000000000011'),
+ ('fb444444-4444-4444-8444-444444444444',2,'00000000-0000-4000-8000-000000000012');
+INSERT INTO canone_learning.answer_key(id,exam_form_id,status,source_id) VALUES
+ ('fb666666-6666-4666-8666-666666666666','fb444444-4444-4444-8444-444444444444','preliminar','fb333333-3333-4333-8333-333333333333');
+DO $negative$
+BEGIN
+ BEGIN INSERT INTO canone_learning.answer_key(exam_form_id,status,source_id,supersedes_id) VALUES('fb555555-5555-4555-8555-555555555555','definitivo','fb333333-3333-4333-8333-333333333333','fb666666-6666-4666-8666-666666666666'); RAISE EXCEPTION 'F1_CROSS_FORM_LINEAGE_ACCEPTED'; EXCEPTION WHEN check_violation THEN NULL; END;
+ BEGIN INSERT INTO canone_learning.answer_key_entry(answer_key_id,ordinal,is_annulled) VALUES('fb666666-6666-4666-8666-666666666666',3,true); RAISE EXCEPTION 'F1_INVALID_POSITION_ACCEPTED'; EXCEPTION WHEN check_violation THEN NULL; END;
+END $negative$;
+INSERT INTO canone_learning.answer_key_entry(answer_key_id,ordinal,is_annulled) VALUES('fb666666-6666-4666-8666-666666666666',1,true);
+-- Exercise completeness with synthetic definitive key in same transaction.
+INSERT INTO canone_learning.answer_key(id,exam_form_id,status,source_id,supersedes_id) VALUES
+ ('fb777777-7777-4777-8777-777777777777','fb444444-4444-4444-8444-444444444444','definitivo','fb333333-3333-4333-8333-333333333333','fb666666-6666-4666-8666-666666666666');
+DO $incomplete$ BEGIN
+ BEGIN PERFORM canone_learning.assert_answer_key_complete_ci('fb777777-7777-4777-8777-777777777777'); RAISE EXCEPTION 'F1_INCOMPLETE_KEY_ACCEPTED'; EXCEPTION WHEN check_violation THEN NULL; END;
+END $incomplete$;
+INSERT INTO canone_learning.answer_key_entry(answer_key_id,ordinal,is_annulled) VALUES
+ ('fb777777-7777-4777-8777-777777777777',1,true),('fb777777-7777-4777-8777-777777777777',2,true);
+SELECT canone_learning.assert_answer_key_complete_ci('fb777777-7777-4777-8777-777777777777');
+ROLLBACK;
+SQL
+echo PASS_F1_BATCH_ANSWER_KEY_VALIDATION_LINEAGE_COMPLETENESS
 # F1-H inventory integrity gate, not formal closure. No synthetic signoff.
 python3 - <<'PY'
 import json
