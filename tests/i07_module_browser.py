@@ -35,9 +35,11 @@ with tempfile.TemporaryDirectory(prefix='canone-i07-',dir='/tmp') as d:
                 bank=json.loads(Path('content/cfc/p0_original_question_bank_v2.json').read_text())
                 for q in bank['questoes']:
                     group=page.get_by_role('group').nth(q['numero']-1)
-                    group.get_by_role('radio').nth('ABCD'.index(q['gabarito'])).check()
-                    expect(group.get_by_role('radio').nth('ABCD'.index(q['gabarito']))).to_be_checked()
+                    radio=group.get_by_role('radio').nth('ABCD'.index(q['gabarito']))
+                    radio.click()
+                    expect(page.get_by_text(f"Respondidas: {q['numero']}/40",exact=True)).to_be_visible()
                     expect(nav.get_by_role('button').first).to_be_enabled()
+                    expect(radio).to_be_checked()
                 expect(page.get_by_text('Respondidas: 40/40')).to_be_visible()
                 page.get_by_role('button',name='Finalizar simulado').click()
                 expect(page.get_by_role('button',name='Consultar gabarito')).to_be_visible()
