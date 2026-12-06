@@ -1,0 +1,1025 @@
+{
+  "schema_version": 1,
+  "baseline_commit": "a59546f476f268bd7ace6943827fa816f6d594b2",
+  "production": "NO_GO",
+  "formal_closure": "HOLD",
+  "counts": {
+    "total": 68,
+    "existing_owner_policy": 2,
+    "restrictive_boundary": 65,
+    "private_function": 1
+  },
+  "entries": [
+    {
+      "id": "functions|018_provas_gabarito.sql|194|learning.vigente_answer_key",
+      "source_sha256": "6a2a0bc42524ac3de0b31b2f0b943483e781a6736ca9c59e641227b0249e3d22",
+      "route": "PRIVATE_CURRENT_KEY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE FUNCTION canone_learning.vigente_answer_key_ci(p_item_id uuid)"
+      },
+      "limitations": "Single form per item; ambiguous shared items fail closed; latest definitive before preliminary; no browser access; independent review pending."
+    },
+    {
+      "id": "policies|014_rls.sql|36|pub_read_plan",
+      "source_sha256": "69028629120309b9cb824d802119c5bc8669ce7544904fc8a189c1d707d782be",
+      "legacy_relation": "commerce.plan",
+      "target_relation": "canone_commerce.plan",
+      "operation": "SELECT",
+      "role": "canone_legacy_public_ci",
+      "policy": "f1_legacy_pub_read_plan",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_pub_read_plan ON canone_commerce.plan AS RESTRICTIVE FOR SELECT TO canone_legacy_public_ci USING (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Positive staff/public/subscriber access requires separate approved gateway/rights contract."
+    },
+    {
+      "id": "policies|014_rls.sql|44|pub_read_subject",
+      "source_sha256": "951582bdeb412db41011465a59c79313defdb9b4a848f5d687d6d822c510b7ef",
+      "legacy_relation": "taxonomy.subject",
+      "target_relation": "canone_taxonomy.subject",
+      "operation": "SELECT",
+      "role": "canone_legacy_public_ci",
+      "policy": "f1_legacy_pub_read_subject",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_pub_read_subject ON canone_taxonomy.subject AS RESTRICTIVE FOR SELECT TO canone_legacy_public_ci USING (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Positive staff/public/subscriber access requires separate approved gateway/rights contract."
+    },
+    {
+      "id": "policies|014_rls.sql|47|pub_read_subtopic",
+      "source_sha256": "38fc0cb073af74387042b10d634ed9793f83c1cf25a732854572bdee20655a75",
+      "legacy_relation": "taxonomy.subtopic",
+      "target_relation": "canone_taxonomy.subtopic",
+      "operation": "SELECT",
+      "role": "canone_legacy_public_ci",
+      "policy": "f1_legacy_pub_read_subtopic",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_pub_read_subtopic ON canone_taxonomy.subtopic AS RESTRICTIVE FOR SELECT TO canone_legacy_public_ci USING (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Positive staff/public/subscriber access requires separate approved gateway/rights contract."
+    },
+    {
+      "id": "policies|014_rls.sql|50|pub_read_module",
+      "source_sha256": "9c0ae01c104363d4f5623028aaad44b897c294d00f7423b497189c2c5e981232",
+      "legacy_relation": "taxonomy.module",
+      "target_relation": "canone_taxonomy.module",
+      "operation": "SELECT",
+      "role": "canone_legacy_public_ci",
+      "policy": "f1_legacy_pub_read_module",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_pub_read_module ON canone_taxonomy.module AS RESTRICTIVE FOR SELECT TO canone_legacy_public_ci USING (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Positive staff/public/subscriber access requires separate approved gateway/rights contract."
+    },
+    {
+      "id": "policies|014_rls.sql|53|pub_read_content",
+      "source_sha256": "a6458415a279866e9efe25a26e3d6813f375e030e26982770ba15545d5cd2d64",
+      "legacy_relation": "editorial.content_item",
+      "target_relation": "canone_editorial.content_item",
+      "operation": "SELECT",
+      "role": "canone_legacy_public_ci",
+      "policy": "f1_legacy_pub_read_content",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_pub_read_content ON canone_editorial.content_item AS RESTRICTIVE FOR SELECT TO canone_legacy_public_ci USING (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Positive staff/public/subscriber access requires separate approved gateway/rights contract."
+    },
+    {
+      "id": "policies|014_rls.sql|59|pub_read_content_version",
+      "source_sha256": "a087ff5895f694908d250a53fa2dd81b56c09563ac766d38fca775cdf84380b7",
+      "legacy_relation": "editorial.content_item_version",
+      "target_relation": "canone_editorial.content_item_version",
+      "operation": "SELECT",
+      "role": "canone_legacy_public_ci",
+      "policy": "f1_legacy_pub_read_content_version",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_pub_read_content_version ON canone_editorial.content_item_version AS RESTRICTIVE FOR SELECT TO canone_legacy_public_ci USING (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Positive staff/public/subscriber access requires separate approved gateway/rights contract."
+    },
+    {
+      "id": "policies|014_rls.sql|62|pub_read_relation",
+      "source_sha256": "76b6460333e90e45449c2ed9f3c4344d7f12471f69c35241376b5e2d85037465",
+      "legacy_relation": "editorial.content_relation",
+      "target_relation": "canone_editorial.content_relation",
+      "operation": "SELECT",
+      "role": "canone_legacy_public_ci",
+      "policy": "f1_legacy_pub_read_relation",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_pub_read_relation ON canone_editorial.content_relation AS RESTRICTIVE FOR SELECT TO canone_legacy_public_ci USING (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Positive staff/public/subscriber access requires separate approved gateway/rights contract."
+    },
+    {
+      "id": "policies|014_rls.sql|65|pub_read_norm",
+      "source_sha256": "b20abf99f8f273c7e1457d45fb42aa2eabcff9081b4bbbc44fe046faa00e89a6",
+      "legacy_relation": "norms.norm",
+      "target_relation": "canone_norms.norm",
+      "operation": "SELECT",
+      "role": "canone_legacy_public_ci",
+      "policy": "f1_legacy_pub_read_norm",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_pub_read_norm ON canone_norms.norm AS RESTRICTIVE FOR SELECT TO canone_legacy_public_ci USING (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Positive staff/public/subscriber access requires separate approved gateway/rights contract."
+    },
+    {
+      "id": "policies|014_rls.sql|67|pub_read_norm_version",
+      "source_sha256": "42f7170cc57f97ad5f8580a7bd3aba932a4abd46481d7a65bee62317de888273",
+      "legacy_relation": "norms.norm_version",
+      "target_relation": "canone_norms.norm_version",
+      "operation": "SELECT",
+      "role": "canone_legacy_public_ci",
+      "policy": "f1_legacy_pub_read_norm_version",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_pub_read_norm_version ON canone_norms.norm_version AS RESTRICTIVE FOR SELECT TO canone_legacy_public_ci USING (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Positive staff/public/subscriber access requires separate approved gateway/rights contract."
+    },
+    {
+      "id": "policies|014_rls.sql|68|pub_read_norm_item",
+      "source_sha256": "24792f4077c2026e0d92f822569de5e380d007f1e018200db89bbb97f97d93d4",
+      "legacy_relation": "norms.norm_item",
+      "target_relation": "canone_norms.norm_item",
+      "operation": "SELECT",
+      "role": "canone_legacy_public_ci",
+      "policy": "f1_legacy_pub_read_norm_item",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_pub_read_norm_item ON canone_norms.norm_item AS RESTRICTIVE FOR SELECT TO canone_legacy_public_ci USING (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Positive staff/public/subscriber access requires separate approved gateway/rights contract."
+    },
+    {
+      "id": "policies|014_rls.sql|69|pub_read_source",
+      "source_sha256": "20821bc73dd28dbdbac2320a5cf987e9b9416df613728fe3a0f01a36f3b94b52",
+      "legacy_relation": "editorial.source",
+      "target_relation": "canone_editorial.source",
+      "operation": "SELECT",
+      "role": "canone_legacy_public_ci",
+      "policy": "f1_legacy_pub_read_source",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_pub_read_source ON canone_editorial.source AS RESTRICTIVE FOR SELECT TO canone_legacy_public_ci USING (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Positive staff/public/subscriber access requires separate approved gateway/rights contract."
+    },
+    {
+      "id": "policies|014_rls.sql|70|pub_read_learning_item",
+      "source_sha256": "4672d4b8f7e1a5b4fb81adc4340c98e33eb73a101679d9cc0f02bd92432e1dd0",
+      "legacy_relation": "learning.item",
+      "target_relation": "canone_learning.item",
+      "operation": "SELECT",
+      "role": "canone_legacy_public_ci",
+      "policy": "f1_legacy_pub_read_learning_item",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_pub_read_learning_item ON canone_learning.item AS RESTRICTIVE FOR SELECT TO canone_legacy_public_ci USING (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Positive staff/public/subscriber access requires separate approved gateway/rights contract."
+    },
+    {
+      "id": "policies|014_rls.sql|76|sub_own_profile",
+      "source_sha256": "2ba395934e0baaaaa809ed2ca1d14af4733e99ea37fb89687ee9b7b8ba17f5ab",
+      "legacy_relation": "identity.user_profile",
+      "target_relation": "canone_identity.user_profile",
+      "operation": "SELECT",
+      "route": "EXISTING_OWNER_POLICY",
+      "candidate": {
+        "path": "staging/supabase/001_identity_and_source_bridge.candidate.sql.txt",
+        "anchor": "CREATE POLICY canone_profile_self_select ON canone_identity.user_profile"
+      },
+      "limitations": "Actual authenticated own-row policy; column allowlist and auth bridge; historical role equivalence not asserted."
+    },
+    {
+      "id": "policies|014_rls.sql|82|sub_own_profile_write",
+      "source_sha256": "242a3a33f96eaccf0d97adcd0cc2ffafb17eac5e3848bd14a780698eeff98981",
+      "legacy_relation": "identity.user_profile",
+      "target_relation": "canone_identity.user_profile",
+      "operation": "UPDATE",
+      "route": "EXISTING_OWNER_POLICY",
+      "candidate": {
+        "path": "staging/supabase/001_identity_and_source_bridge.candidate.sql.txt",
+        "anchor": "CREATE POLICY canone_profile_self_update ON canone_identity.user_profile"
+      },
+      "limitations": "Actual authenticated own-row policy; column allowlist and auth bridge; historical role equivalence not asserted."
+    },
+    {
+      "id": "policies|014_rls.sql|84|sub_own_consent",
+      "source_sha256": "e508ff305711f2819254d4a43f6438c9f1615d94231110735b183a08183018de",
+      "legacy_relation": "identity.consent",
+      "target_relation": "canone_identity.consent",
+      "operation": "SELECT",
+      "role": "canone_legacy_subscriber_ci",
+      "policy": "f1_legacy_sub_own_consent",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_sub_own_consent ON canone_identity.consent AS RESTRICTIVE FOR SELECT TO canone_legacy_subscriber_ci USING (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Positive staff/public/subscriber access requires separate approved gateway/rights contract."
+    },
+    {
+      "id": "policies|014_rls.sql|87|sub_insert_consent",
+      "source_sha256": "8af22ac0b26db5ab303fcfa8a17f5ee0101a40e321177fe874fa181e8b2ee604",
+      "legacy_relation": "identity.consent",
+      "target_relation": "canone_identity.consent",
+      "operation": "INSERT",
+      "role": "canone_legacy_subscriber_ci",
+      "policy": "f1_legacy_sub_insert_consent",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_sub_insert_consent ON canone_identity.consent AS RESTRICTIVE FOR INSERT TO canone_legacy_subscriber_ci WITH CHECK (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Positive staff/public/subscriber access requires separate approved gateway/rights contract."
+    },
+    {
+      "id": "policies|014_rls.sql|125|staff_read_account",
+      "source_sha256": "5a342c802915b7580783e9cb8a8d8cee6eea45a1b5fa6dcfd458edc37dc9ddf9",
+      "legacy_relation": "identity.account",
+      "target_relation": "canone_identity.private_profile",
+      "operation": "SELECT",
+      "role": "canone_legacy_staff_ci",
+      "policy": "f1_legacy_staff_read_account",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_staff_read_account ON canone_identity.private_profile AS RESTRICTIVE FOR SELECT TO canone_legacy_staff_ci USING (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Partial identity replacement only; account model requires review."
+    },
+    {
+      "id": "policies|014_rls.sql|131|staff_read_profile",
+      "source_sha256": "9090d5c2654dd2c9e337a66f2195699488fe48c3fbc91aab84486be8beeec5de",
+      "legacy_relation": "identity.user_profile",
+      "target_relation": "canone_identity.user_profile",
+      "operation": "SELECT",
+      "role": "canone_legacy_staff_ci",
+      "policy": "f1_legacy_staff_read_profile",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_staff_read_profile ON canone_identity.user_profile AS RESTRICTIVE FOR SELECT TO canone_legacy_staff_ci USING (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Positive staff/public/subscriber access requires separate approved gateway/rights contract."
+    },
+    {
+      "id": "policies|014_rls.sql|133|staff_read_content",
+      "source_sha256": "21611c523f441d7b0fd7194e67d655bc05db8e612633bdfccc0a701ab6c95f2d",
+      "legacy_relation": "editorial.content_item",
+      "target_relation": "canone_editorial.content_item",
+      "operation": "SELECT",
+      "role": "canone_legacy_staff_ci",
+      "policy": "f1_legacy_staff_read_content",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_staff_read_content ON canone_editorial.content_item AS RESTRICTIVE FOR SELECT TO canone_legacy_staff_ci USING (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Positive staff/public/subscriber access requires separate approved gateway/rights contract."
+    },
+    {
+      "id": "policies|014_rls.sql|135|staff_write_content",
+      "source_sha256": "a391529c797ffa16cfffb8f0fd1bc828dc0f30c9b20ee5f1c8661fe1e3a32300",
+      "legacy_relation": "editorial.content_item",
+      "target_relation": "canone_editorial.content_item",
+      "operation": "ALL",
+      "role": "canone_legacy_staff_ci",
+      "policy": "f1_legacy_staff_write_content",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_staff_write_content ON canone_editorial.content_item AS RESTRICTIVE FOR ALL TO canone_legacy_staff_ci USING (false) WITH CHECK (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Positive staff/public/subscriber access requires separate approved gateway/rights contract."
+    },
+    {
+      "id": "policies|014_rls.sql|137|staff_read_version",
+      "source_sha256": "5402be6738896b968cabe3143dee2ca22381dd39aaabf29dfbf4e7a4cad1db08",
+      "legacy_relation": "editorial.content_item_version",
+      "target_relation": "canone_editorial.content_item_version",
+      "operation": "SELECT",
+      "role": "canone_legacy_staff_ci",
+      "policy": "f1_legacy_staff_read_version",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_staff_read_version ON canone_editorial.content_item_version AS RESTRICTIVE FOR SELECT TO canone_legacy_staff_ci USING (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Positive staff/public/subscriber access requires separate approved gateway/rights contract."
+    },
+    {
+      "id": "policies|014_rls.sql|139|staff_write_version",
+      "source_sha256": "d0c2d46155fbadcaf262ba8cd9f465e5488ce267ff6594c61d5f81c2b0733de4",
+      "legacy_relation": "editorial.content_item_version",
+      "target_relation": "canone_editorial.content_item_version",
+      "operation": "ALL",
+      "role": "canone_legacy_staff_ci",
+      "policy": "f1_legacy_staff_write_version",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_staff_write_version ON canone_editorial.content_item_version AS RESTRICTIVE FOR ALL TO canone_legacy_staff_ci USING (false) WITH CHECK (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Positive staff/public/subscriber access requires separate approved gateway/rights contract."
+    },
+    {
+      "id": "policies|014_rls.sql|141|staff_read_verification",
+      "source_sha256": "a33ca5cebabf6de31b029781dbb3c23d669f33f33750892a7969bb25ca9d486d",
+      "legacy_relation": "editorial.verification",
+      "target_relation": "canone_editorial.verification",
+      "operation": "SELECT",
+      "role": "canone_legacy_staff_ci",
+      "policy": "f1_legacy_staff_read_verification",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_staff_read_verification ON canone_editorial.verification AS RESTRICTIVE FOR SELECT TO canone_legacy_staff_ci USING (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Positive staff/public/subscriber access requires separate approved gateway/rights contract."
+    },
+    {
+      "id": "policies|014_rls.sql|143|staff_write_verification",
+      "source_sha256": "38bc26c8ff0e16f4ee86c265d4c9c298e7cff778858a09262472662cc6391cd7",
+      "legacy_relation": "editorial.verification",
+      "target_relation": "canone_editorial.verification",
+      "operation": "ALL",
+      "role": "canone_legacy_staff_ci",
+      "policy": "f1_legacy_staff_write_verification",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_staff_write_verification ON canone_editorial.verification AS RESTRICTIVE FOR ALL TO canone_legacy_staff_ci USING (false) WITH CHECK (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Positive staff/public/subscriber access requires separate approved gateway/rights contract."
+    },
+    {
+      "id": "policies|014_rls.sql|145|staff_read_moderation",
+      "source_sha256": "cc087abeaafb54d08fa55c42a08cb15bb0757258c339a1b8f260aaf6d15a0abf",
+      "legacy_relation": "admin.moderation_queue",
+      "target_relation": "canone_admin.moderation_queue",
+      "operation": "ALL",
+      "role": "canone_legacy_staff_ci",
+      "policy": "f1_legacy_staff_read_moderation",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_staff_read_moderation ON canone_admin.moderation_queue AS RESTRICTIVE FOR ALL TO canone_legacy_staff_ci USING (false) WITH CHECK (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Positive staff/public/subscriber access requires separate approved gateway/rights contract."
+    },
+    {
+      "id": "policies|014_rls.sql|147|staff_read_grant",
+      "source_sha256": "ec786b7631f83f75133aa62308e8b2b73c5c5f9c550ece6eca54e42c3c1f4cee",
+      "legacy_relation": "admin.support_access_grant",
+      "target_relation": "canone_admin.support_access_grant",
+      "operation": "ALL",
+      "role": "canone_legacy_staff_ci",
+      "policy": "f1_legacy_staff_read_grant",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_staff_read_grant ON canone_admin.support_access_grant AS RESTRICTIVE FOR ALL TO canone_legacy_staff_ci USING (false) WITH CHECK (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Positive staff/public/subscriber access requires separate approved gateway/rights contract."
+    },
+    {
+      "id": "policies|014_rls.sql|149|staff_insert_grant",
+      "source_sha256": "a1c4cca582da379cf4ee7b8b988951c350ed0864c74afd1123739873b5ed3c09",
+      "legacy_relation": "admin.support_access_grant",
+      "target_relation": "canone_admin.support_access_grant",
+      "operation": "INSERT",
+      "role": "canone_legacy_staff_ci",
+      "policy": "f1_legacy_staff_insert_grant",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_staff_insert_grant ON canone_admin.support_access_grant AS RESTRICTIVE FOR INSERT TO canone_legacy_staff_ci WITH CHECK (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Positive staff/public/subscriber access requires separate approved gateway/rights contract."
+    },
+    {
+      "id": "policies|014_rls.sql|151|staff_read_audit",
+      "source_sha256": "d84dfd287ff2119287a237e5257e6414c220970c022686574b7ef5d9cc9b194f",
+      "legacy_relation": "audit.audit_log",
+      "target_relation": "canone_audit.audit_log",
+      "operation": "SELECT",
+      "role": "canone_legacy_staff_ci",
+      "policy": "f1_legacy_staff_read_audit",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_staff_read_audit ON canone_audit.audit_log AS RESTRICTIVE FOR SELECT TO canone_legacy_staff_ci USING (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Positive staff/public/subscriber access requires separate approved gateway/rights contract."
+    },
+    {
+      "id": "policies|014_rls.sql|153|staff_insert_audit",
+      "source_sha256": "c94e15ea1f708b811e7876ebfaa597591a4997515edfefd4e93b280cfeaa10c9",
+      "legacy_relation": "audit.audit_log",
+      "target_relation": "canone_audit.audit_log",
+      "operation": "INSERT",
+      "role": "canone_legacy_staff_ci",
+      "policy": "f1_legacy_staff_insert_audit",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_staff_insert_audit ON canone_audit.audit_log AS RESTRICTIVE FOR INSERT TO canone_legacy_staff_ci WITH CHECK (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Positive staff/public/subscriber access requires separate approved gateway/rights contract."
+    },
+    {
+      "id": "policies|014_rls.sql|155|staff_read_ops",
+      "source_sha256": "93cd63fe3d726786f8fa6d210bfa47ac01267928bfa4d73652d211089da8bb0b",
+      "legacy_relation": "ops.setting",
+      "target_relation": "canone_ops.setting",
+      "operation": "SELECT",
+      "role": "canone_legacy_staff_ci",
+      "policy": "f1_legacy_staff_read_ops",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_staff_read_ops ON canone_ops.setting AS RESTRICTIVE FOR SELECT TO canone_legacy_staff_ci USING (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Positive staff/public/subscriber access requires separate approved gateway/rights contract."
+    },
+    {
+      "id": "policies|014_rls.sql|157|admin_read_all_account",
+      "source_sha256": "18226dca829ff9159a845a7c3f5242b920f7a0e3c78606c126cd621e800e488b",
+      "legacy_relation": "identity.account",
+      "target_relation": "canone_identity.private_profile",
+      "operation": "SELECT",
+      "role": "canone_legacy_admin_ci",
+      "policy": "f1_legacy_admin_read_all_account",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_admin_read_all_account ON canone_identity.private_profile AS RESTRICTIVE FOR SELECT TO canone_legacy_admin_ci USING (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Partial identity replacement only; account model requires review."
+    },
+    {
+      "id": "policies|014_rls.sql|160|admin_read_all_profile",
+      "source_sha256": "e281f83fed72d48d50b6209af19c585a4bb23c436273735a0bdd6ddef2a56006",
+      "legacy_relation": "identity.user_profile",
+      "target_relation": "canone_identity.user_profile",
+      "operation": "ALL",
+      "role": "canone_legacy_admin_ci",
+      "policy": "f1_legacy_admin_read_all_profile",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_admin_read_all_profile ON canone_identity.user_profile AS RESTRICTIVE FOR ALL TO canone_legacy_admin_ci USING (false) WITH CHECK (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Positive staff/public/subscriber access requires separate approved gateway/rights contract."
+    },
+    {
+      "id": "policies|014_rls.sql|161|admin_all_learning",
+      "source_sha256": "44e426d8a74f5afe95c57a6e68f5d49ebd468d9b820b674c3f8463f54d02905d",
+      "legacy_relation": "learning.review_event",
+      "target_relation": "canone_learning.review_event",
+      "operation": "ALL",
+      "role": "canone_legacy_admin_ci",
+      "policy": "f1_legacy_admin_all_learning",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_admin_all_learning ON canone_learning.review_event AS RESTRICTIVE FOR ALL TO canone_legacy_admin_ci USING (false) WITH CHECK (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Positive staff/public/subscriber access requires separate approved gateway/rights contract."
+    },
+    {
+      "id": "policies|014_rls.sql|163|admin_all_mastery",
+      "source_sha256": "80a27725f02702db37e931bc544d3150d9dbeffced41eb74951228e94efe6de3",
+      "legacy_relation": "learning.mastery",
+      "target_relation": "canone_learning.mastery",
+      "operation": "ALL",
+      "role": "canone_legacy_admin_ci",
+      "policy": "f1_legacy_admin_all_mastery",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_admin_all_mastery ON canone_learning.mastery AS RESTRICTIVE FOR ALL TO canone_legacy_admin_ci USING (false) WITH CHECK (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Positive staff/public/subscriber access requires separate approved gateway/rights contract."
+    },
+    {
+      "id": "policies|014_rls.sql|165|admin_all_subscription",
+      "source_sha256": "eeb972b973a66613a463b63102785fde3d2dbb3c1daf05c9ce7c0a0d4d48f87c",
+      "legacy_relation": "commerce.subscription",
+      "target_relation": "canone_commerce.subscription",
+      "operation": "ALL",
+      "role": "canone_legacy_admin_ci",
+      "policy": "f1_legacy_admin_all_subscription",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_admin_all_subscription ON canone_commerce.subscription AS RESTRICTIVE FOR ALL TO canone_legacy_admin_ci USING (false) WITH CHECK (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Positive staff/public/subscriber access requires separate approved gateway/rights contract."
+    },
+    {
+      "id": "policies|014_rls.sql|167|admin_all_ops",
+      "source_sha256": "e6b89e500d00d2d1e577fa81c825fa7dfae04fd199c97c5f4671b05727b535d9",
+      "legacy_relation": "ops.setting",
+      "target_relation": "canone_ops.setting",
+      "operation": "ALL",
+      "role": "canone_legacy_admin_ci",
+      "policy": "f1_legacy_admin_all_ops",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_admin_all_ops ON canone_ops.setting AS RESTRICTIVE FOR ALL TO canone_legacy_admin_ci USING (false) WITH CHECK (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Positive staff/public/subscriber access requires separate approved gateway/rights contract."
+    },
+    {
+      "id": "policies|014_rls.sql|169|admin_all_integration",
+      "source_sha256": "36830acd7e8fe639710a29a0e1c6f3fc7534a270b59c67f2d9711a726bc5864e",
+      "legacy_relation": "ops.integration",
+      "target_relation": "canone_ops.integration",
+      "operation": "ALL",
+      "role": "canone_legacy_admin_ci",
+      "policy": "f1_legacy_admin_all_integration",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_admin_all_integration ON canone_ops.integration AS RESTRICTIVE FOR ALL TO canone_legacy_admin_ci USING (false) WITH CHECK (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Positive staff/public/subscriber access requires separate approved gateway/rights contract."
+    },
+    {
+      "id": "policies|014_rls.sql|171|admin_all_grant",
+      "source_sha256": "33c071094376d214ff05e2521917cd3555f98c0a1b9d8f8df65d83761eb6c175",
+      "legacy_relation": "admin.support_access_grant",
+      "target_relation": "canone_admin.support_access_grant",
+      "operation": "ALL",
+      "role": "canone_legacy_admin_ci",
+      "policy": "f1_legacy_admin_all_grant",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_admin_all_grant ON canone_admin.support_access_grant AS RESTRICTIVE FOR ALL TO canone_legacy_admin_ci USING (false) WITH CHECK (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Positive staff/public/subscriber access requires separate approved gateway/rights contract."
+    },
+    {
+      "id": "policies|018_provas_gabarito.sql|655|pub_read_exam_track",
+      "source_sha256": "d72d81efe2a4dbcf9510ce5e119f62383561ca4bbf17991990f30a6387397f56",
+      "legacy_relation": "taxonomy.exam_track",
+      "target_relation": "canone_taxonomy.exam_track",
+      "operation": "SELECT",
+      "role": "canone_legacy_public_ci",
+      "policy": "f1_legacy_pub_read_exam_track",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_pub_read_exam_track ON canone_taxonomy.exam_track AS RESTRICTIVE FOR SELECT TO canone_legacy_public_ci USING (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Positive staff/public/subscriber access requires separate approved gateway/rights contract."
+    },
+    {
+      "id": "policies|018_provas_gabarito.sql|660|pub_read_exam_form",
+      "source_sha256": "59f88cf52a094553ee6da68a3cb8a21cb296658725705a56d0362850881cdc7b",
+      "legacy_relation": "learning.exam_form",
+      "target_relation": "canone_learning.exam_form",
+      "operation": "SELECT",
+      "role": "canone_legacy_public_ci",
+      "policy": "f1_legacy_pub_read_exam_form",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_pub_read_exam_form ON canone_learning.exam_form AS RESTRICTIVE FOR SELECT TO canone_legacy_public_ci USING (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Positive staff/public/subscriber access requires separate approved gateway/rights contract."
+    },
+    {
+      "id": "policies|018_provas_gabarito.sql|662|sub_read_exam_track",
+      "source_sha256": "a2f021619f19aec0dcaeff8b340f5853b262e1b17d76302d910d850c4b0880f9",
+      "legacy_relation": "taxonomy.exam_track",
+      "target_relation": "canone_taxonomy.exam_track",
+      "operation": "SELECT",
+      "role": "canone_legacy_subscriber_ci",
+      "policy": "f1_legacy_sub_read_exam_track",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_sub_read_exam_track ON canone_taxonomy.exam_track AS RESTRICTIVE FOR SELECT TO canone_legacy_subscriber_ci USING (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Positive staff/public/subscriber access requires separate approved gateway/rights contract."
+    },
+    {
+      "id": "policies|018_provas_gabarito.sql|665|sub_read_exam_form",
+      "source_sha256": "14e5340b628750198c0c05b543139db375bb155fd63ece62c0cfbefd849a0e6e",
+      "legacy_relation": "learning.exam_form",
+      "target_relation": "canone_learning.exam_form",
+      "operation": "SELECT",
+      "role": "canone_legacy_subscriber_ci",
+      "policy": "f1_legacy_sub_read_exam_form",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_sub_read_exam_form ON canone_learning.exam_form AS RESTRICTIVE FOR SELECT TO canone_legacy_subscriber_ci USING (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Positive staff/public/subscriber access requires separate approved gateway/rights contract."
+    },
+    {
+      "id": "policies|018_provas_gabarito.sql|667|sub_read_exam_form_item",
+      "source_sha256": "b100051e0a209ff415f6fae9c90eabdfa939ac166fc3066843b7ac0ec604149b",
+      "legacy_relation": "learning.exam_form_item",
+      "target_relation": "canone_learning.exam_form_item",
+      "operation": "SELECT",
+      "role": "canone_legacy_subscriber_ci",
+      "policy": "f1_legacy_sub_read_exam_form_item",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_sub_read_exam_form_item ON canone_learning.exam_form_item AS RESTRICTIVE FOR SELECT TO canone_legacy_subscriber_ci USING (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Positive staff/public/subscriber access requires separate approved gateway/rights contract."
+    },
+    {
+      "id": "policies|018_provas_gabarito.sql|669|staff_read_exam_track",
+      "source_sha256": "94696e63fda734af295cf248b76b72ae6786a25fdb9cf88c58684054dedde617",
+      "legacy_relation": "taxonomy.exam_track",
+      "target_relation": "canone_taxonomy.exam_track",
+      "operation": "SELECT",
+      "role": "canone_legacy_staff_ci",
+      "policy": "f1_legacy_staff_read_exam_track",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_staff_read_exam_track ON canone_taxonomy.exam_track AS RESTRICTIVE FOR SELECT TO canone_legacy_staff_ci USING (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Positive staff/public/subscriber access requires separate approved gateway/rights contract."
+    },
+    {
+      "id": "policies|018_provas_gabarito.sql|671|staff_write_exam_track",
+      "source_sha256": "cf8df28c40ff982617c3579f87e5b806b368a84be452d63333c009c6d2f378b4",
+      "legacy_relation": "taxonomy.exam_track",
+      "target_relation": "canone_taxonomy.exam_track",
+      "operation": "ALL",
+      "role": "canone_legacy_staff_ci",
+      "policy": "f1_legacy_staff_write_exam_track",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_staff_write_exam_track ON canone_taxonomy.exam_track AS RESTRICTIVE FOR ALL TO canone_legacy_staff_ci USING (false) WITH CHECK (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Positive staff/public/subscriber access requires separate approved gateway/rights contract."
+    },
+    {
+      "id": "policies|018_provas_gabarito.sql|672|staff_read_exam_form",
+      "source_sha256": "84acab8fc4691d1212af2e956fc98f34cc4c31507d157abcc46e57ade85da8b2",
+      "legacy_relation": "learning.exam_form",
+      "target_relation": "canone_learning.exam_form",
+      "operation": "SELECT",
+      "role": "canone_legacy_staff_ci",
+      "policy": "f1_legacy_staff_read_exam_form",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_staff_read_exam_form ON canone_learning.exam_form AS RESTRICTIVE FOR SELECT TO canone_legacy_staff_ci USING (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Positive staff/public/subscriber access requires separate approved gateway/rights contract."
+    },
+    {
+      "id": "policies|018_provas_gabarito.sql|673|staff_write_exam_form",
+      "source_sha256": "e86f1ba162263c9d505f1ab7a111aad6fc3257ffffb4e26aab4ff3bf2fc6a896",
+      "legacy_relation": "learning.exam_form",
+      "target_relation": "canone_learning.exam_form",
+      "operation": "ALL",
+      "role": "canone_legacy_staff_ci",
+      "policy": "f1_legacy_staff_write_exam_form",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_staff_write_exam_form ON canone_learning.exam_form AS RESTRICTIVE FOR ALL TO canone_legacy_staff_ci USING (false) WITH CHECK (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Positive staff/public/subscriber access requires separate approved gateway/rights contract."
+    },
+    {
+      "id": "policies|018_provas_gabarito.sql|674|staff_read_exam_form_item",
+      "source_sha256": "a76d21b6d57515291fcc7a6e90da2d0c4055d64fe58eee4d6218b34736a93d9f",
+      "legacy_relation": "learning.exam_form_item",
+      "target_relation": "canone_learning.exam_form_item",
+      "operation": "SELECT",
+      "role": "canone_legacy_staff_ci",
+      "policy": "f1_legacy_staff_read_exam_form_item",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_staff_read_exam_form_item ON canone_learning.exam_form_item AS RESTRICTIVE FOR SELECT TO canone_legacy_staff_ci USING (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Positive staff/public/subscriber access requires separate approved gateway/rights contract."
+    },
+    {
+      "id": "policies|018_provas_gabarito.sql|675|staff_write_exam_form_item",
+      "source_sha256": "b2852282a632a821a8b3cec9109cd823ba71d42c2d1c5d671b97aab5429d01ac",
+      "legacy_relation": "learning.exam_form_item",
+      "target_relation": "canone_learning.exam_form_item",
+      "operation": "ALL",
+      "role": "canone_legacy_staff_ci",
+      "policy": "f1_legacy_staff_write_exam_form_item",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_staff_write_exam_form_item ON canone_learning.exam_form_item AS RESTRICTIVE FOR ALL TO canone_legacy_staff_ci USING (false) WITH CHECK (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Positive staff/public/subscriber access requires separate approved gateway/rights contract."
+    },
+    {
+      "id": "policies|018_provas_gabarito.sql|676|staff_read_answer_key",
+      "source_sha256": "1de8d893376adc75b5c46aff71a18d59007e2d93cc0c9bde5cbd4551f68e197c",
+      "legacy_relation": "learning.answer_key",
+      "target_relation": "canone_learning.answer_key",
+      "operation": "SELECT",
+      "role": "canone_legacy_staff_ci",
+      "policy": "f1_legacy_staff_read_answer_key",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_staff_read_answer_key ON canone_learning.answer_key AS RESTRICTIVE FOR SELECT TO canone_legacy_staff_ci USING (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Positive staff/public/subscriber access requires separate approved gateway/rights contract."
+    },
+    {
+      "id": "policies|018_provas_gabarito.sql|678|staff_write_answer_key",
+      "source_sha256": "7ac131cc39e4945332eb289cf4b9d08bef06fcd310b699e0fb4633d8a3b4e232",
+      "legacy_relation": "learning.answer_key",
+      "target_relation": "canone_learning.answer_key",
+      "operation": "ALL",
+      "role": "canone_legacy_staff_ci",
+      "policy": "f1_legacy_staff_write_answer_key",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_staff_write_answer_key ON canone_learning.answer_key AS RESTRICTIVE FOR ALL TO canone_legacy_staff_ci USING (false) WITH CHECK (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Positive staff/public/subscriber access requires separate approved gateway/rights contract."
+    },
+    {
+      "id": "policies|018_provas_gabarito.sql|679|staff_read_answer_key_entry",
+      "source_sha256": "6fe476a56c41bd27fd1bfc5b5daca6de1ebfe75da236fdb55c74694934ef9b2d",
+      "legacy_relation": "learning.answer_key_entry",
+      "target_relation": "canone_learning.answer_key_entry",
+      "operation": "SELECT",
+      "role": "canone_legacy_staff_ci",
+      "policy": "f1_legacy_staff_read_answer_key_entry",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_staff_read_answer_key_entry ON canone_learning.answer_key_entry AS RESTRICTIVE FOR SELECT TO canone_legacy_staff_ci USING (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Positive staff/public/subscriber access requires separate approved gateway/rights contract."
+    },
+    {
+      "id": "policies|018_provas_gabarito.sql|680|staff_write_answer_key_entry",
+      "source_sha256": "e570660d05f2b54d7305702f43bfff41fc7d82942ef61458df714f8f8aeb9967",
+      "legacy_relation": "learning.answer_key_entry",
+      "target_relation": "canone_learning.answer_key_entry",
+      "operation": "ALL",
+      "role": "canone_legacy_staff_ci",
+      "policy": "f1_legacy_staff_write_answer_key_entry",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_staff_write_answer_key_entry ON canone_learning.answer_key_entry AS RESTRICTIVE FOR ALL TO canone_legacy_staff_ci USING (false) WITH CHECK (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Positive staff/public/subscriber access requires separate approved gateway/rights contract."
+    },
+    {
+      "id": "policies|018_provas_gabarito.sql|681|admin_read_exam_track",
+      "source_sha256": "60b27e4d11be8a83a6f25b23013a0f2dcef0c6e1785d7b6d0d1b148678f2b375",
+      "legacy_relation": "taxonomy.exam_track",
+      "target_relation": "canone_taxonomy.exam_track",
+      "operation": "SELECT",
+      "role": "canone_legacy_admin_ci",
+      "policy": "f1_legacy_admin_read_exam_track",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_admin_read_exam_track ON canone_taxonomy.exam_track AS RESTRICTIVE FOR SELECT TO canone_legacy_admin_ci USING (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Positive staff/public/subscriber access requires separate approved gateway/rights contract."
+    },
+    {
+      "id": "policies|018_provas_gabarito.sql|683|admin_write_exam_track",
+      "source_sha256": "9eed3e9d106e95a6ad7afa72a7de9d7410ba6059a3b8f5d963eb2ab3962c3ffe",
+      "legacy_relation": "taxonomy.exam_track",
+      "target_relation": "canone_taxonomy.exam_track",
+      "operation": "ALL",
+      "role": "canone_legacy_admin_ci",
+      "policy": "f1_legacy_admin_write_exam_track",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_admin_write_exam_track ON canone_taxonomy.exam_track AS RESTRICTIVE FOR ALL TO canone_legacy_admin_ci USING (false) WITH CHECK (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Positive staff/public/subscriber access requires separate approved gateway/rights contract."
+    },
+    {
+      "id": "policies|018_provas_gabarito.sql|684|admin_read_exam_form",
+      "source_sha256": "0d270593f033741cfa4cd2a7f12e0238a10bf9df3517bcbfeefeb9040afdfcda",
+      "legacy_relation": "learning.exam_form",
+      "target_relation": "canone_learning.exam_form",
+      "operation": "SELECT",
+      "role": "canone_legacy_admin_ci",
+      "policy": "f1_legacy_admin_read_exam_form",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_admin_read_exam_form ON canone_learning.exam_form AS RESTRICTIVE FOR SELECT TO canone_legacy_admin_ci USING (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Positive staff/public/subscriber access requires separate approved gateway/rights contract."
+    },
+    {
+      "id": "policies|018_provas_gabarito.sql|685|admin_write_exam_form",
+      "source_sha256": "25d82009362abbc2604e3302dc2e13e73419a0e2507f735eb08cc305aa96d97e",
+      "legacy_relation": "learning.exam_form",
+      "target_relation": "canone_learning.exam_form",
+      "operation": "ALL",
+      "role": "canone_legacy_admin_ci",
+      "policy": "f1_legacy_admin_write_exam_form",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_admin_write_exam_form ON canone_learning.exam_form AS RESTRICTIVE FOR ALL TO canone_legacy_admin_ci USING (false) WITH CHECK (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Positive staff/public/subscriber access requires separate approved gateway/rights contract."
+    },
+    {
+      "id": "policies|018_provas_gabarito.sql|686|admin_read_exam_form_item",
+      "source_sha256": "13bc55de410f45cdf6488963c8e8ddab6dde1eb9b353ee0662b696e6e1db7351",
+      "legacy_relation": "learning.exam_form_item",
+      "target_relation": "canone_learning.exam_form_item",
+      "operation": "SELECT",
+      "role": "canone_legacy_admin_ci",
+      "policy": "f1_legacy_admin_read_exam_form_item",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_admin_read_exam_form_item ON canone_learning.exam_form_item AS RESTRICTIVE FOR SELECT TO canone_legacy_admin_ci USING (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Positive staff/public/subscriber access requires separate approved gateway/rights contract."
+    },
+    {
+      "id": "policies|018_provas_gabarito.sql|687|admin_write_exam_form_item",
+      "source_sha256": "2c7e496f5b8ea1a6938a03467937376f0affaef9754a3d152575bfd263ea278c",
+      "legacy_relation": "learning.exam_form_item",
+      "target_relation": "canone_learning.exam_form_item",
+      "operation": "ALL",
+      "role": "canone_legacy_admin_ci",
+      "policy": "f1_legacy_admin_write_exam_form_item",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_admin_write_exam_form_item ON canone_learning.exam_form_item AS RESTRICTIVE FOR ALL TO canone_legacy_admin_ci USING (false) WITH CHECK (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Positive staff/public/subscriber access requires separate approved gateway/rights contract."
+    },
+    {
+      "id": "policies|018_provas_gabarito.sql|688|admin_read_answer_key",
+      "source_sha256": "3183b059738be03971f8420fbfa38435698af4c7d30b6cadf1d0a7074c098378",
+      "legacy_relation": "learning.answer_key",
+      "target_relation": "canone_learning.answer_key",
+      "operation": "SELECT",
+      "role": "canone_legacy_admin_ci",
+      "policy": "f1_legacy_admin_read_answer_key",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_admin_read_answer_key ON canone_learning.answer_key AS RESTRICTIVE FOR SELECT TO canone_legacy_admin_ci USING (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Positive staff/public/subscriber access requires separate approved gateway/rights contract."
+    },
+    {
+      "id": "policies|018_provas_gabarito.sql|689|admin_write_answer_key",
+      "source_sha256": "84fbc0327569105c851f6139848babaa957ac97aeaf91a9de1e8237172fe6a09",
+      "legacy_relation": "learning.answer_key",
+      "target_relation": "canone_learning.answer_key",
+      "operation": "ALL",
+      "role": "canone_legacy_admin_ci",
+      "policy": "f1_legacy_admin_write_answer_key",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_admin_write_answer_key ON canone_learning.answer_key AS RESTRICTIVE FOR ALL TO canone_legacy_admin_ci USING (false) WITH CHECK (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Positive staff/public/subscriber access requires separate approved gateway/rights contract."
+    },
+    {
+      "id": "policies|018_provas_gabarito.sql|690|admin_read_answer_key_entry",
+      "source_sha256": "2b2dfd121cb7a4450292ecbe13b576ea55857bb39e08ebd90aac8e78da8634e8",
+      "legacy_relation": "learning.answer_key_entry",
+      "target_relation": "canone_learning.answer_key_entry",
+      "operation": "SELECT",
+      "role": "canone_legacy_admin_ci",
+      "policy": "f1_legacy_admin_read_answer_key_entry",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_admin_read_answer_key_entry ON canone_learning.answer_key_entry AS RESTRICTIVE FOR SELECT TO canone_legacy_admin_ci USING (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Positive staff/public/subscriber access requires separate approved gateway/rights contract."
+    },
+    {
+      "id": "policies|018_provas_gabarito.sql|691|admin_write_answer_key_entry",
+      "source_sha256": "842bee5486fc89e91a897f6d037831529472a55ef7bce4c8272f077dab6ef0eb",
+      "legacy_relation": "learning.answer_key_entry",
+      "target_relation": "canone_learning.answer_key_entry",
+      "operation": "ALL",
+      "role": "canone_legacy_admin_ci",
+      "policy": "f1_legacy_admin_write_answer_key_entry",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_admin_write_answer_key_entry ON canone_learning.answer_key_entry AS RESTRICTIVE FOR ALL TO canone_legacy_admin_ci USING (false) WITH CHECK (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Positive staff/public/subscriber access requires separate approved gateway/rights contract."
+    },
+    {
+      "id": "policies|019_tentativa_ingestao.sql|558|sub_own_attempt",
+      "source_sha256": "6c1ceaae8d79aa1d3445b50146cbf7c9dd9fbc7cb156f651f42f1aa7d92e611d",
+      "legacy_relation": "learning.exam_attempt",
+      "target_relation": "canone_learning.exam_attempt",
+      "operation": "ALL",
+      "role": "canone_legacy_subscriber_ci",
+      "policy": "f1_legacy_sub_own_attempt",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_sub_own_attempt ON canone_learning.exam_attempt AS RESTRICTIVE FOR ALL TO canone_legacy_subscriber_ci USING (false) WITH CHECK (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Positive staff/public/subscriber access requires separate approved gateway/rights contract."
+    },
+    {
+      "id": "policies|019_tentativa_ingestao.sql|563|sub_own_attempt_answer",
+      "source_sha256": "10c2d38f0d3953c56c1a1ed14cc01c4e5ea888edccf1d044f6e6668ccbba26ce",
+      "legacy_relation": "learning.exam_attempt_answer",
+      "target_relation": "canone_learning.exam_attempt_answer",
+      "operation": "ALL",
+      "role": "canone_legacy_subscriber_ci",
+      "policy": "f1_legacy_sub_own_attempt_answer",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_sub_own_attempt_answer ON canone_learning.exam_attempt_answer AS RESTRICTIVE FOR ALL TO canone_legacy_subscriber_ci USING (false) WITH CHECK (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Positive staff/public/subscriber access requires separate approved gateway/rights contract."
+    },
+    {
+      "id": "policies|026_staff_le_gabarito_default_zero.sql|44|staff_read_item_option",
+      "source_sha256": "87e751ba1a19faf846518a5763615d9d4149944c70dfa94746c3b6fc420b0d32",
+      "legacy_relation": "learning.item_option",
+      "target_relation": "canone_learning.item_option",
+      "operation": "SELECT",
+      "role": "canone_legacy_staff_ci",
+      "policy": "f1_legacy_staff_read_item_option",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_staff_read_item_option ON canone_learning.item_option AS RESTRICTIVE FOR SELECT TO canone_legacy_staff_ci USING (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Positive staff/public/subscriber access requires separate approved gateway/rights contract."
+    },
+    {
+      "id": "policies|026_staff_le_gabarito_default_zero.sql|49|admin_read_item_option",
+      "source_sha256": "ff17de49931c9b8a7eae3d5adf6d65a06c1eb4af9764fa2084650b9f7c86a54f",
+      "legacy_relation": "learning.item_option",
+      "target_relation": "canone_learning.item_option",
+      "operation": "SELECT",
+      "role": "canone_legacy_admin_ci",
+      "policy": "f1_legacy_admin_read_item_option",
+      "route": "RESTRICTIVE_LEGACY_BOUNDARY_CANDIDATE",
+      "candidate": {
+        "path": "staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt",
+        "anchor": "CREATE POLICY f1_legacy_admin_read_item_option ON canone_learning.item_option AS RESTRICTIVE FOR SELECT TO canone_legacy_admin_ci USING (false);"
+      },
+      "limitations": "Explicit deny for isolated legacy capability role; no role membership or grants to runtime; not equivalent to historical positive authorization. Positive staff/public/subscriber access requires separate approved gateway/rights contract."
+    }
+  ]
+}

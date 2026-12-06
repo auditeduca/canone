@@ -1843,3 +1843,8 @@ for cycle in 1 2; do
 done
 rm -f /tmp/canone-a13-duplicate.log
 echo PASS_F1_A13_INSTALL_REVERSE_REINSTALL cycles=2 owners=7
+
+# F1 D4: individually reconciled legacy capability boundaries, never grant access.
+{ echo 'BEGIN; SET LOCAL search_path=pg_catalog;'; cat 'staging/supabase/runtime/015_legacy_policy_boundary_and_current_key.candidate.sql.txt' 'tests/sql/f1_68_remaining_ephemeral.sql'; } | pg
+[[ "$(db "SELECT count(*) FROM pg_roles WHERE rolname IN ('canone_legacy_public_ci','canone_legacy_subscriber_ci','canone_legacy_staff_ci','canone_legacy_admin_ci');")" == 0 ]] || { echo FAIL_F1_68_ROLE_RESIDUE; exit 1; }
+echo PASS_F1_68_REMAINING_CONTRACTS policies=67 functions=1 experimental_only=1
