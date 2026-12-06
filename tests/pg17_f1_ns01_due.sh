@@ -1472,6 +1472,64 @@ END $probe$;
 ROLLBACK;
 SQL
 echo PASS_F1_A_EXAM_FINISH_SEGREGATED_OWNER
+# A5: answer owner, isolated by attempt identity and restricted write columns.
+pg <<'SQL'
+BEGIN;
+SET LOCAL search_path=pg_catalog;
+CREATE ROLE canone_exam_answer_owner_ci NOLOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS NOCREATEROLE NOCREATEDB NOREPLICATION;
+GRANT USAGE ON SCHEMA canone_ops,canone_learning,auth TO canone_exam_answer_owner_ci;
+GRANT EXECUTE ON FUNCTION auth.uid() TO canone_exam_answer_owner_ci;
+GRANT SELECT ON canone_learning.exam_attempt TO canone_exam_answer_owner_ci;
+GRANT UPDATE(answered_count,correct_count,wrong_count,annulled_count) ON canone_learning.exam_attempt TO canone_exam_answer_owner_ci;
+GRANT SELECT(exam_form_id,ordinal,item_id) ON canone_learning.exam_form_item TO canone_exam_answer_owner_ci;
+GRANT SELECT(id,exam_form_id,status) ON canone_learning.answer_key TO canone_exam_answer_owner_ci;
+GRANT SELECT(answer_key_id,ordinal,correct_option,is_annulled) ON canone_learning.answer_key_entry TO canone_exam_answer_owner_ci;
+GRANT SELECT(attempt_id,ordinal,item_id,chosen_option,verdict,answered_at),INSERT(attempt_id,ordinal,item_id,chosen_option,verdict),UPDATE(chosen_option,verdict,answered_at) ON canone_learning.exam_attempt_answer TO canone_exam_answer_owner_ci;
+CREATE POLICY f1_answer_attempt_read ON canone_learning.exam_attempt FOR SELECT TO canone_exam_answer_owner_ci USING(user_id=(SELECT auth.uid()));
+CREATE POLICY f1_answer_attempt_write ON canone_learning.exam_attempt FOR UPDATE TO canone_exam_answer_owner_ci USING(user_id=(SELECT auth.uid()) AND status='em_andamento') WITH CHECK(user_id=(SELECT auth.uid()) AND status='em_andamento');
+CREATE POLICY f1_answer_form ON canone_learning.exam_form_item FOR SELECT TO canone_exam_answer_owner_ci USING(EXISTS(SELECT 1 FROM canone_learning.exam_attempt a WHERE a.exam_form_id=exam_form_item.exam_form_id AND a.user_id=(SELECT auth.uid()) AND a.status='em_andamento'));
+CREATE POLICY f1_answer_key ON canone_learning.answer_key FOR SELECT TO canone_exam_answer_owner_ci USING(status='definitivo' AND EXISTS(SELECT 1 FROM canone_learning.exam_attempt a WHERE a.exam_form_id=answer_key.exam_form_id AND a.user_id=(SELECT auth.uid()) AND a.status='em_andamento'));
+CREATE POLICY f1_answer_entry ON canone_learning.answer_key_entry FOR SELECT TO canone_exam_answer_owner_ci USING(EXISTS(SELECT 1 FROM canone_learning.answer_key k WHERE k.id=answer_key_entry.answer_key_id AND k.status='definitivo'));
+CREATE POLICY f1_answer_read ON canone_learning.exam_attempt_answer FOR SELECT TO canone_exam_answer_owner_ci USING(EXISTS(SELECT 1 FROM canone_learning.exam_attempt a WHERE a.id=exam_attempt_answer.attempt_id AND a.user_id=(SELECT auth.uid())));
+CREATE POLICY f1_answer_insert ON canone_learning.exam_attempt_answer FOR INSERT TO canone_exam_answer_owner_ci WITH CHECK(EXISTS(SELECT 1 FROM canone_learning.exam_attempt a WHERE a.id=exam_attempt_answer.attempt_id AND a.user_id=(SELECT auth.uid()) AND a.status='em_andamento'));
+CREATE POLICY f1_answer_update ON canone_learning.exam_attempt_answer FOR UPDATE TO canone_exam_answer_owner_ci USING(EXISTS(SELECT 1 FROM canone_learning.exam_attempt a WHERE a.id=exam_attempt_answer.attempt_id AND a.user_id=(SELECT auth.uid()) AND a.status='em_andamento')) WITH CHECK(EXISTS(SELECT 1 FROM canone_learning.exam_attempt a WHERE a.id=exam_attempt_answer.attempt_id AND a.user_id=(SELECT auth.uid()) AND a.status='em_andamento'));
+ALTER FUNCTION canone_ops.exam_answer(uuid,integer,text) OWNER TO canone_exam_answer_owner_ci;
+DO $owner$ BEGIN
+ IF NOT EXISTS(SELECT 1 FROM pg_proc p JOIN pg_roles r ON r.oid=p.proowner WHERE p.oid='canone_ops.exam_answer(uuid,integer,text)'::regprocedure AND p.prosecdef AND r.rolname='canone_exam_answer_owner_ci' AND NOT(r.rolsuper OR r.rolbypassrls OR r.rolcanlogin OR r.rolinherit OR r.rolcreaterole OR r.rolcreatedb OR r.rolreplication)) THEN RAISE EXCEPTION 'F1_ANSWER_OWNER_UNSAFE'; END IF;
+ IF pg_has_role('service_role','canone_exam_answer_owner_ci','MEMBER') OR pg_has_role('authenticated','canone_exam_answer_owner_ci','MEMBER') OR pg_has_role('anon','canone_exam_answer_owner_ci','MEMBER') THEN RAISE EXCEPTION 'F1_ANSWER_OWNER_MEMBERSHIP'; END IF;
+ IF has_any_column_privilege('canone_exam_answer_owner_ci','canone_learning.answer_key_entry','INSERT,UPDATE') OR has_column_privilege('canone_exam_answer_owner_ci','canone_learning.exam_attempt','status','UPDATE') OR has_table_privilege('canone_exam_answer_owner_ci','canone_learning.exam_attempt_answer','DELETE') THEN RAISE EXCEPTION 'F1_ANSWER_OWNER_EXCESS_GRANT'; END IF;
+END $owner$;
+INSERT INTO auth.users(id) VALUES ('68686868-6868-4686-8686-686868686868'),('69696969-6969-4696-8696-696969696969');
+SELECT set_config('canone.ci.answer_form',COALESCE((SELECT f.id::text FROM canone_learning.exam_form f JOIN canone_taxonomy.exam_track t ON t.id=f.exam_track_id JOIN canone_taxonomy.exam_edition e ON e.id=t.exam_edition_id JOIN canone_learning.answer_key k ON k.exam_form_id=f.id WHERE e.status='realizada' AND k.status='definitivo' ORDER BY f.id LIMIT 1),''),true);
+SET LOCAL ROLE service_role;
+SELECT set_config('request.jwt.claim.sub','68686868-6868-4686-8686-686868686868',true);
+DO $probe$ DECLARE v_attempt uuid; BEGIN
+ v_attempt:=canone_ops.exam_start(current_setting('canone.ci.answer_form')::uuid);
+ PERFORM set_config('canone.ci.answer_attempt',v_attempt::text,true);
+ PERFORM canone_ops.exam_answer(v_attempt,1,'A');
+ PERFORM canone_ops.exam_answer(v_attempt,1,'B');
+ BEGIN PERFORM canone_ops.exam_answer(v_attempt,0,'A'); RAISE EXCEPTION 'F1_ANSWER_INVALID_ALLOWED'; EXCEPTION WHEN SQLSTATE '23514' THEN NULL; END;
+END $probe$;
+SELECT set_config('request.jwt.claim.sub','69696969-6969-4696-8696-696969696969',true);
+DO $probe$ BEGIN
+ BEGIN PERFORM canone_ops.exam_answer(current_setting('canone.ci.answer_attempt')::uuid,1,'C'); RAISE EXCEPTION 'F1_ANSWER_CROSS_USER_ALLOWED'; EXCEPTION WHEN SQLSTATE '23503' THEN NULL; END;
+END $probe$;
+SELECT set_config('request.jwt.claim.sub','68686868-6868-4686-8686-686868686868',true);
+SELECT * FROM canone_ops.exam_finish(current_setting('canone.ci.answer_attempt')::uuid);
+DO $probe$ BEGIN
+ BEGIN PERFORM canone_ops.exam_answer(current_setting('canone.ci.answer_attempt')::uuid,1,'C'); RAISE EXCEPTION 'F1_ANSWER_CLOSED_ALLOWED'; EXCEPTION WHEN SQLSTATE '23514' THEN NULL; END;
+END $probe$;
+SELECT set_config('request.jwt.claim.sub','',true);
+DO $probe$ BEGIN
+ BEGIN PERFORM canone_ops.exam_answer(current_setting('canone.ci.answer_attempt')::uuid,1,'C'); RAISE EXCEPTION 'F1_ANSWER_ANON_ALLOWED'; EXCEPTION WHEN SQLSTATE '42501' THEN NULL; END;
+END $probe$;
+RESET ROLE;
+DO $probe$ BEGIN
+ IF NOT EXISTS(SELECT 1 FROM canone_learning.exam_attempt WHERE id=current_setting('canone.ci.answer_attempt')::uuid AND answered_count=1 AND correct_count+wrong_count+annulled_count=1) OR NOT EXISTS(SELECT 1 FROM canone_learning.exam_attempt_answer WHERE attempt_id=current_setting('canone.ci.answer_attempt')::uuid AND ordinal=1 AND chosen_option='B') THEN RAISE EXCEPTION 'F1_ANSWER_IDEMPOTENCE_FAILED'; END IF;
+END $probe$;
+ROLLBACK;
+SQL
+echo PASS_F1_A_EXAM_ANSWER_SEGREGATED_OWNER
 [[ "$(db "SELECT count(*) FROM auth.users WHERE id IN ('66666666-6666-4666-8666-666666666666','77777777-7777-4777-8777-777777777777');")" == 0 ]] ||
  { echo FAIL_TEST_FIXTURE_PERSISTED;exit 1; }
 echo PASS_F1_NS01_SRS_DUE_CANDIDATE two_users=isolated browser=denied entitlement=revoked limit=bounded
