@@ -257,6 +257,10 @@ jobs:
       - name: Install historical React app dependencies (isolated)
         working-directory: source-s22/app
         run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Build standalone modular React pilot with pinned Vite
+        run: source-s22/app/node_modules/.bin/vite build --config frontend/modules/vite.config.mjs
+      - name: I07 modular React 26-module real HTTP browser smoke
+        run: /tmp/canone-ns04-py/bin/python tests/i07_module_browser.py
       - name: F3 React S22 gateway journey in real Chromium with local mock
         run: /tmp/canone-ns04-py/bin/python tests/f3_react_browser.py
       - name: Browser P0 flow, early-key negative, mobile 390px and keyboard

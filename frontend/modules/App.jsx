@@ -11,7 +11,7 @@ export function App(){
  const open=m=>act(async()=>{setSelected(m);setResult(null);setResult(await api.execute(m.id))});
  const answer=i=>act(async()=>setResult(await api.execute(selected.id,{action:'answer',choice:i})));
  return <main><header><h1>Cânone • laboratório educacional</h1><p>Ambiente sintético — não autorizado para produção.</p></header>
- <form onSubmit={e=>{e.preventDefault();connect()}}><label htmlFor="token">Token experimental</label><input id="token" type="password" value={token} onChange={e=>{setToken(e.target.value);setModules([]);setSelected(null);setResult(null)}} autoComplete="off"/><button disabled={busy}>Conectar</button></form>
+ <form onSubmit={e=>{e.preventDefault();connect()}}><label htmlFor="token">Token experimental</label><input id="token" disabled={busy} type="password" value={token} onChange={e=>{setToken(e.target.value);setModules([]);setSelected(null);setResult(null)}} autoComplete="off"/><button disabled={busy}>Conectar</button></form>
  <p role="status" aria-live="polite">{busy?'Carregando…':message}</p>
  <nav aria-label="Módulos educacionais"><ul>{modules.map((m,i)=><li key={m.id}><button disabled={busy||!m.available} onClick={()=>open(m)}>{names[i]??m.id}</button></li>)}</ul></nav>
  {selected&&<section aria-label="Resultado do módulo"><h2>{names[modules.findIndex(x=>x.id===selected.id)]??selected.id}</h2>

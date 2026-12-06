@@ -1,0 +1,43 @@
+"""I07 real compiled React, HTTP pilot, desktop/mobile and keyboard smoke."""
+import json,os,subprocess,tempfile,time
+from pathlib import Path
+from playwright.sync_api import sync_playwright,expect
+with tempfile.TemporaryDirectory(prefix='canone-i07-',dir='/tmp') as d:
+    file=Path(d)/'tokens.json'
+    env={**os.environ,'CANONE_SYNTHETIC_TEST_ONLY':'1'}
+    server=subprocess.Popen(['node','tests/i07_module_browser_server.mjs',str(file)],env=env)
+    try:
+        for _ in range(100):
+            if file.exists(): break
+            if server.poll() is not None: raise RuntimeError('SERVER_FAILED')
+            time.sleep(.1)
+        info=json.loads(file.read_text())
+        with sync_playwright() as p:
+            browser=p.chromium.launch()
+            for width in (1280,390):
+                page=browser.new_page(viewport={'width':width,'height':844})
+                errors=[]
+                page.on('pageerror',lambda e: errors.append(str(e)))
+                page.goto(info['url'])
+                page.get_by_label('Token experimental').fill(info['token'])
+                page.get_by_role('button',name='Conectar',exact=True).click()
+                nav=page.get_by_role('navigation',name='Módulos educacionais')
+                expect(nav.get_by_role('button')).to_have_count(26)
+                for i in range(26):
+                    button=nav.get_by_role('button').nth(i)
+                    button.click()
+                    expect(page.locator('section pre')).to_be_visible()
+                    expect(button).to_be_enabled()
+                    assert page.locator('section pre').inner_text().strip()
+                assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+                page.get_by_label('Token experimental').focus()
+                page.keyboard.press('Tab')
+                expect(page.get_by_role('button',name='Conectar',exact=True)).to_be_focused()
+                assert not errors,errors
+                page.close()
+            browser.close()
+        print('PASS_I07_COMPILED_REACT_26_MODULES_DESKTOP_MOBILE_KEYBOARD')
+    finally:
+        server.terminate()
+        try: server.wait(timeout=10)
+        except subprocess.TimeoutExpired: server.kill();server.wait()
