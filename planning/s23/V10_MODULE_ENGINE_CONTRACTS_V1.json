@@ -24,8 +24,8 @@
       "id": "mapas-mentais",
       "ordinal": 3,
       "engine": "library",
-      "operation": null,
-      "state": "HOLD_IMPLEMENTATION",
+      "operation": "content:mapas-mentais",
+      "state": "PILOT_ADAPTER",
       "publication": "NO_GO"
     },
     {
@@ -72,8 +72,8 @@
       "id": "cpc-visual",
       "ordinal": 9,
       "engine": "library",
-      "operation": null,
-      "state": "HOLD_IMPLEMENTATION",
+      "operation": "content:cpc-visual",
+      "state": "PILOT_ADAPTER",
       "publication": "NO_GO"
     },
     {
@@ -104,24 +104,24 @@
       "id": "auditoria-pratica",
       "ordinal": 13,
       "engine": "cases",
-      "operation": null,
-      "state": "HOLD_IMPLEMENTATION",
+      "operation": "content:auditoria-pratica",
+      "state": "PILOT_ADAPTER",
       "publication": "NO_GO"
     },
     {
       "id": "pericia",
       "ordinal": 14,
       "engine": "cases",
-      "operation": null,
-      "state": "HOLD_IMPLEMENTATION",
+      "operation": "content:pericia",
+      "state": "PILOT_ADAPTER",
       "publication": "NO_GO"
     },
     {
       "id": "contabilidade-publica",
       "ordinal": 15,
       "engine": "cases",
-      "operation": null,
-      "state": "HOLD_IMPLEMENTATION",
+      "operation": "content:contabilidade-publica",
+      "state": "PILOT_ADAPTER",
       "publication": "NO_GO"
     },
     {
@@ -168,24 +168,24 @@
       "id": "podcast",
       "ordinal": 21,
       "engine": "media",
-      "operation": null,
-      "state": "HOLD_IMPLEMENTATION",
+      "operation": "content:podcast",
+      "state": "PILOT_ADAPTER",
       "publication": "NO_GO"
     },
     {
       "id": "videodulas",
       "ordinal": 22,
       "engine": "media",
-      "operation": null,
-      "state": "HOLD_IMPLEMENTATION",
+      "operation": "content:videodulas",
+      "state": "PILOT_ADAPTER",
       "publication": "NO_GO"
     },
     {
       "id": "casos",
       "ordinal": 23,
       "engine": "cases",
-      "operation": null,
-      "state": "HOLD_IMPLEMENTATION",
+      "operation": "content:casos",
+      "state": "PILOT_ADAPTER",
       "publication": "NO_GO"
     },
     {
@@ -208,8 +208,8 @@
       "id": "offline",
       "ordinal": 26,
       "engine": "offline",
-      "operation": null,
-      "state": "HOLD_IMPLEMENTATION",
+      "operation": "content:offline",
+      "state": "PILOT_ADAPTER",
       "publication": "NO_GO"
     }
   ]
