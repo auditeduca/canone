@@ -503,6 +503,63 @@ END $replay$;
 ROLLBACK;
 SQL
 echo PASS_F1_BATCH_DETERMINISTIC_ITEM_REPLAY
+# F1-E3: norm-version invalidation candidate. Synthetic data, rollback only.
+pg <<'SQL'
+BEGIN;
+SET LOCAL search_path=pg_catalog;
+CREATE FUNCTION canone_norms.expire_verifications_on_new_version_ci() RETURNS trigger
+LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog AS $norm$
+BEGIN
+ -- Coordinate updates for a single norm. Cross-norm concurrency remains a gate.
+ PERFORM pg_advisory_xact_lock(hashtextextended(NEW.norm_id::text,0));
+ WITH affected AS (
+ SELECT DISTINCT c.content_item_id
+ FROM canone_editorial.content_norm_citation c
+ JOIN canone_norms.norm_version old_v ON old_v.id=c.norm_version_id AND old_v.norm_id=c.norm_id
+ WHERE c.norm_id=NEW.norm_id AND old_v.effective_from<NEW.effective_from
+ ), changed AS (
+ UPDATE canone_editorial.verification v SET state='necessita_atualizacao',updated_at=now()
+ FROM affected a WHERE v.content_item_id=a.content_item_id
+ AND v.state IN ('verificada','nao_verificada','em_revisao')
+ RETURNING v.content_item_id
+ )
+ INSERT INTO canone_admin.moderation_queue(content_item_id,queue,priority,reason,detail)
+ SELECT DISTINCT c.content_item_id,'expirada',80,'Synthetic normative version update',
+ jsonb_build_object('norm_id',NEW.norm_id,'new_version_id',NEW.id)
+ FROM changed c WHERE NOT EXISTS(SELECT 1 FROM canone_admin.moderation_queue q
+ WHERE q.content_item_id=c.content_item_id AND q.queue='expirada' AND q.resolved_at IS NULL);
+ RETURN NEW;
+END $norm$;
+REVOKE ALL ON FUNCTION canone_norms.expire_verifications_on_new_version_ci() FROM PUBLIC,anon,authenticated,service_role;
+CREATE TRIGGER f1_ci_norm_update AFTER INSERT ON canone_norms.norm_version
+ FOR EACH ROW EXECUTE FUNCTION canone_norms.expire_verifications_on_new_version_ci();
+INSERT INTO canone_norms.issuer(id,key,name,kind) VALUES ('c1111111-1111-4111-8111-111111111111','f1-ci-issuer','Synthetic issuer','conselho');
+INSERT INTO canone_norms.norm(id,issuer_id,code,title) VALUES
+ ('c2222222-2222-4222-8222-222222222222','c1111111-1111-4111-8111-111111111111','F1-CI-A','Synthetic norm A'),
+ ('c3333333-3333-4333-8333-333333333333','c1111111-1111-4111-8111-111111111111','F1-CI-B','Synthetic norm B');
+INSERT INTO canone_norms.norm_version(id,norm_id,label,effective_from,effective_to) VALUES
+ ('c4444444-4444-4444-8444-444444444444','c2222222-2222-4222-8222-222222222222','Synthetic A1','2020-01-01','2022-01-01'),
+ ('c5555555-5555-4555-8555-555555555555','c3333333-3333-4333-8333-333333333333','Synthetic B1','2020-01-01',NULL);
+INSERT INTO canone_editorial.content_norm_citation(content_item_id,norm_id,norm_version_id)
+SELECT i.content_item_id,'c2222222-2222-4222-8222-222222222222','c4444444-4444-4444-8444-444444444444' FROM canone_learning.item i WHERE i.id='00000000-0000-4000-8000-000000000011';
+INSERT INTO canone_editorial.content_norm_citation(content_item_id,norm_id,norm_version_id)
+SELECT i.content_item_id,'c3333333-3333-4333-8333-333333333333','c5555555-5555-4555-8555-555555555555' FROM canone_learning.item i WHERE i.id='00000000-0000-4000-8000-000000000012';
+INSERT INTO canone_editorial.verification(id,content_item_id,state,method,source_quote)
+SELECT 'c6666666-6666-4666-8666-666666666666',content_item_id,'verificada','manual','Synthetic evidence' FROM canone_learning.item WHERE id='00000000-0000-4000-8000-000000000011';
+INSERT INTO canone_editorial.verification(id,content_item_id,state,method,source_quote)
+SELECT 'c7777777-7777-4777-8777-777777777777',content_item_id,'verificada','manual','Synthetic evidence' FROM canone_learning.item WHERE id='00000000-0000-4000-8000-000000000012';
+INSERT INTO canone_norms.norm_version(id,norm_id,label,effective_from,effective_to) VALUES
+ ('c8888888-8888-4888-8888-888888888888','c2222222-2222-4222-8222-222222222222','Synthetic A2','2022-01-01','2024-01-01'),
+ ('c9999999-9999-4999-8999-999999999999','c2222222-2222-4222-8222-222222222222','Synthetic A3','2024-01-01',NULL);
+DO $norm_tests$
+BEGIN
+ IF (SELECT state FROM canone_editorial.verification WHERE id='c6666666-6666-4666-8666-666666666666') IS DISTINCT FROM 'necessita_atualizacao' THEN RAISE EXCEPTION 'F1_NORM_NOT_INVALIDATED'; END IF;
+ IF (SELECT state FROM canone_editorial.verification WHERE id='c7777777-7777-4777-8777-777777777777') IS DISTINCT FROM 'verificada' THEN RAISE EXCEPTION 'F1_UNRELATED_NORM_INVALIDATED'; END IF;
+ IF (SELECT count(*) FROM canone_admin.moderation_queue q JOIN canone_learning.item i ON i.content_item_id=q.content_item_id WHERE i.id='00000000-0000-4000-8000-000000000011' AND q.queue='expirada' AND q.resolved_at IS NULL)<>1 THEN RAISE EXCEPTION 'F1_MODERATION_QUEUE_DUPLICATE_OR_MISSING'; END IF;
+END $norm_tests$;
+ROLLBACK;
+SQL
+echo PASS_F1_BATCH_NORM_VERSION_INVALIDATION
 for role in authenticated anon;do
  if db "SET ROLE $role; SELECT * FROM canone_ops.srs_due_private_ci();" >/tmp/canone-f1-ns01-denial 2>&1;then
   echo "FAIL_BROWSER_SQL_EXECUTE_EXPOSED_$role";exit 1
