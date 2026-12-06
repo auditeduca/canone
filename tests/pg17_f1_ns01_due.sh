@@ -990,6 +990,40 @@ SELECT canone_learning.assert_official_projection_ci('00000000-0000-4000-8000-00
 ROLLBACK;
 SQL
 echo PASS_F1_BATCH_OFFICIAL_PROJECTION
+# F1-30A: test the actual staged immutability triggers, not replacement stubs.
+pg <<'SQL'
+BEGIN;
+INSERT INTO auth.users(id) VALUES('fd111111-1111-4111-8111-111111111111');
+INSERT INTO canone_learning.review_event(id,user_id,item_id,grade,basis,correct)
+ VALUES('fd222222-2222-4222-8222-222222222222','fd111111-1111-4111-8111-111111111111','00000000-0000-4000-8000-000000000011','facil','sistema',true);
+INSERT INTO canone_audit.audit_log(id,action,entity_type,row_hash)
+ VALUES('fd333333-3333-4333-8333-333333333333','f1.synthetic','test',repeat('0',64));
+DO $immutable$
+DECLARE denied boolean;
+BEGIN
+ denied:=false;
+ BEGIN UPDATE canone_learning.review_event SET grade='errei' WHERE id='fd222222-2222-4222-8222-222222222222';
+ EXCEPTION WHEN SQLSTATE '23514' OR SQLSTATE '55000' OR SQLSTATE 'P0001' OR SQLSTATE '42501' THEN denied:=true; END;
+ IF NOT denied THEN RAISE EXCEPTION 'F1_REVIEW_UPDATE_NOT_BLOCKED'; END IF;
+ denied:=false;
+ BEGIN DELETE FROM canone_learning.review_event WHERE id='fd222222-2222-4222-8222-222222222222';
+ EXCEPTION WHEN SQLSTATE '23514' OR SQLSTATE '55000' OR SQLSTATE 'P0001' OR SQLSTATE '42501' THEN denied:=true; END;
+ IF NOT denied THEN RAISE EXCEPTION 'F1_REVIEW_DELETE_NOT_BLOCKED'; END IF;
+ denied:=false;
+ BEGIN UPDATE canone_audit.audit_log SET action='tampered' WHERE id='fd333333-3333-4333-8333-333333333333';
+ EXCEPTION WHEN SQLSTATE '23514' OR SQLSTATE '55000' OR SQLSTATE 'P0001' OR SQLSTATE '42501' THEN denied:=true; END;
+ IF NOT denied THEN RAISE EXCEPTION 'F1_AUDIT_UPDATE_NOT_BLOCKED'; END IF;
+ denied:=false;
+ BEGIN DELETE FROM canone_audit.audit_log WHERE id='fd333333-3333-4333-8333-333333333333';
+ EXCEPTION WHEN SQLSTATE '23514' OR SQLSTATE '55000' OR SQLSTATE 'P0001' OR SQLSTATE '42501' THEN denied:=true; END;
+ IF NOT denied THEN RAISE EXCEPTION 'F1_AUDIT_DELETE_NOT_BLOCKED'; END IF;
+ IF NOT EXISTS(SELECT 1 FROM canone_learning.review_event WHERE id='fd222222-2222-4222-8222-222222222222' AND grade='facil' AND correct) THEN RAISE EXCEPTION 'F1_REVIEW_ORIGINAL_LOST'; END IF;
+ IF NOT EXISTS(SELECT 1 FROM canone_audit.audit_log WHERE id='fd333333-3333-4333-8333-333333333333' AND action='f1.synthetic') THEN RAISE EXCEPTION 'F1_AUDIT_ORIGINAL_LOST'; END IF;
+ IF (SELECT count(*) FROM canone_audit.verify_chain())<>0 THEN RAISE EXCEPTION 'F1_CHAIN_AFTER_TAMPER'; END IF;
+END $immutable$;
+ROLLBACK;
+SQL
+echo PASS_F1_BATCH_REVIEW_AUDIT_IMMUTABILITY
 # F1-H inventory integrity gate, not formal closure. No synthetic signoff.
 python3 - <<'PY'
 import json
