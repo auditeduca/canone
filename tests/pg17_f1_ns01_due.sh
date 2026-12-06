@@ -560,6 +560,69 @@ END $norm_tests$;
 ROLLBACK;
 SQL
 echo PASS_F1_BATCH_NORM_VERSION_INVALIDATION
+# F1-E4: audited support access, CI only. No runtime grants outside transaction.
+pg <<'SQL'
+BEGIN;
+SET LOCAL search_path=pg_catalog;
+CREATE FUNCTION canone_admin.read_user_progress_as_ci(p_staff uuid,p_subject uuid,p_grant uuid)
+RETURNS TABLE(subject_key text,subject_label text,items_seen int,items_mastered int,items_fragile int,items_unseen int,accuracy numeric,confidence numeric)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $support$
+DECLARE g canone_admin.support_access_grant%ROWTYPE; n integer;
+BEGIN
+ IF auth.uid() IS NULL OR auth.uid() IS DISTINCT FROM p_staff OR p_subject IS NULL THEN
+ RAISE EXCEPTION 'F1_SUPPORT_IDENTITY' USING ERRCODE='42501'; END IF;
+ IF NOT EXISTS(SELECT 1 FROM canone_identity.user_role u JOIN canone_identity.role r ON r.key=u.role_key
+ WHERE u.user_id=p_staff AND r.scope IN ('staff','admin') AND NOT r.requires_subscription
+ AND u.granted_at<=now() AND u.revoked_at IS NULL AND (u.valid_until IS NULL OR u.valid_until>now())) THEN
+ RAISE EXCEPTION 'F1_SUPPORT_ROLE' USING ERRCODE='42501'; END IF;
+ SELECT * INTO g FROM canone_admin.support_access_grant WHERE id=p_grant FOR SHARE;
+ IF NOT FOUND OR g.staff_user_id IS DISTINCT FROM p_staff OR g.subject_user_id IS DISTINCT FROM p_subject
+ OR g.granted_at>now() OR g.revoked_at IS NOT NULL OR g.expires_at<=now() OR g.scope NOT IN ('progresso','completo') THEN
+ RAISE EXCEPTION 'F1_SUPPORT_GRANT' USING ERRCODE='42501'; END IF;
+ RETURN QUERY SELECT s.key,s.label,m.items_seen,m.items_mastered,m.items_fragile,m.items_unseen,m.accuracy,m.confidence
+ FROM canone_learning.mastery m JOIN canone_taxonomy.subject s ON s.id=m.subject_id WHERE m.user_id=p_subject;
+ GET DIAGNOSTICS n=ROW_COUNT;
+ INSERT INTO canone_admin.support_access_log(grant_id,staff_user_id,subject_user_id,resource,action,row_count)
+ VALUES(p_grant,p_staff,p_subject,'learning.mastery','leitura',n);
+END $support$;
+REVOKE ALL ON FUNCTION canone_admin.read_user_progress_as_ci(uuid,uuid,uuid) FROM PUBLIC,anon,authenticated;
+GRANT USAGE ON SCHEMA canone_admin TO service_role;
+GRANT EXECUTE ON FUNCTION canone_admin.read_user_progress_as_ci(uuid,uuid,uuid) TO service_role;
+INSERT INTO auth.users(id) VALUES ('a1111111-1111-4111-8111-111111111111'),('a2222222-2222-4222-8222-222222222222'),('a3333333-3333-4333-8333-333333333333');
+INSERT INTO canone_identity.role(key,label,scope) VALUES ('f1-ci-support','Synthetic support','staff');
+INSERT INTO canone_identity.user_role(user_id,role_key) VALUES ('a1111111-1111-4111-8111-111111111111','f1-ci-support');
+INSERT INTO canone_taxonomy.knowledge_area(key,label) VALUES('f1-support-ci','Synthetic area');
+INSERT INTO canone_taxonomy.subject(id,key,label,area_key) VALUES('a4444444-4444-4444-8444-444444444444','f1-support-ci','Synthetic subject','f1-support-ci');
+INSERT INTO canone_learning.mastery(user_id,subject_id,items_seen) VALUES
+ ('a2222222-2222-4222-8222-222222222222','a4444444-4444-4444-8444-444444444444',3),
+ ('a3333333-3333-4333-8333-333333333333','a4444444-4444-4444-8444-444444444444',9);
+INSERT INTO canone_admin.support_access_grant(id,staff_user_id,subject_user_id,reason,granted_at,expires_at,scope) VALUES
+ ('a5555555-5555-4555-8555-555555555555','a1111111-1111-4111-8111-111111111111','a2222222-2222-4222-8222-222222222222','Synthetic support reason',now(),now()+interval '1 hour','progresso'),
+ ('a6666666-6666-4666-8666-666666666666','a1111111-1111-4111-8111-111111111111','a2222222-2222-4222-8222-222222222222','Synthetic expired reason',now()-interval '2 hours',now()-interval '1 hour','progresso'),
+ ('a7777777-7777-4777-8777-777777777777','a1111111-1111-4111-8111-111111111111','a2222222-2222-4222-8222-222222222222','Synthetic narrow reason',now(),now()+interval '1 hour','conta');
+SET LOCAL ROLE service_role;
+SELECT set_config('request.jwt.claim.sub','a1111111-1111-4111-8111-111111111111',true);
+DO $support_test$
+BEGIN
+ IF (SELECT count(*) FROM canone_admin.read_user_progress_as_ci('a1111111-1111-4111-8111-111111111111','a2222222-2222-4222-8222-222222222222','a5555555-5555-4555-8555-555555555555') WHERE items_seen=3)<>1 THEN RAISE EXCEPTION 'F1_SUPPORT_POSITIVE'; END IF;
+ BEGIN PERFORM * FROM canone_admin.read_user_progress_as_ci('a1111111-1111-4111-8111-111111111111','a3333333-3333-4333-8333-333333333333','a5555555-5555-4555-8555-555555555555'); RAISE EXCEPTION 'F1_SUPPORT_CROSS_USER'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ BEGIN PERFORM * FROM canone_admin.read_user_progress_as_ci('a1111111-1111-4111-8111-111111111111','a2222222-2222-4222-8222-222222222222','a6666666-6666-4666-8666-666666666666'); RAISE EXCEPTION 'F1_SUPPORT_EXPIRED'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ BEGIN PERFORM * FROM canone_admin.read_user_progress_as_ci('a1111111-1111-4111-8111-111111111111','a2222222-2222-4222-8222-222222222222','a7777777-7777-4777-8777-777777777777'); RAISE EXCEPTION 'F1_SUPPORT_WRONG_SCOPE'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+END $support_test$;
+SELECT set_config('request.jwt.claim.sub','a3333333-3333-4333-8333-333333333333',true);
+DO $forged$
+BEGIN
+ BEGIN PERFORM * FROM canone_admin.read_user_progress_as_ci('a1111111-1111-4111-8111-111111111111','a2222222-2222-4222-8222-222222222222','a5555555-5555-4555-8555-555555555555'); RAISE EXCEPTION 'F1_SUPPORT_FORGED_ID'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+END $forged$;
+RESET ROLE;
+DO $audit$
+BEGIN
+ IF (SELECT count(*) FROM canone_admin.support_access_log WHERE grant_id='a5555555-5555-4555-8555-555555555555' AND row_count=1)<>1 THEN RAISE EXCEPTION 'F1_SUPPORT_AUDIT_MISSING'; END IF;
+ IF has_function_privilege('anon','canone_admin.read_user_progress_as_ci(uuid,uuid,uuid)','EXECUTE') OR has_function_privilege('authenticated','canone_admin.read_user_progress_as_ci(uuid,uuid,uuid)','EXECUTE') THEN RAISE EXCEPTION 'F1_SUPPORT_ACL'; END IF;
+END $audit$;
+ROLLBACK;
+SQL
+echo PASS_F1_BATCH_AUDITED_SUPPORT_ACCESS
 for role in authenticated anon;do
  if db "SET ROLE $role; SELECT * FROM canone_ops.srs_due_private_ci();" >/tmp/canone-f1-ns01-denial 2>&1;then
   echo "FAIL_BROWSER_SQL_EXECUTE_EXPOSED_$role";exit 1
