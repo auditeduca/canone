@@ -675,6 +675,52 @@ END $persist$;
 ROLLBACK;
 SQL
 echo PASS_F1_BATCH_IDENTITY_RLS
+# F1-F2: deny direct editorial/normative access until rights and publication gates.
+pg <<'SQL'
+BEGIN;
+DO $editorial_acl$
+DECLARE t record; r text; n integer:=0;
+BEGIN
+ FOR t IN SELECT c.oid,s.nspname,c.relname FROM pg_class c
+ JOIN pg_namespace s ON s.oid=c.relnamespace
+ WHERE s.nspname IN ('canone_editorial','canone_norms') AND c.relkind IN ('r','p')
+ LOOP
+ n:=n+1;
+ FOREACH r IN ARRAY ARRAY['anon','authenticated'] LOOP
+ IF has_any_column_privilege(r,t.oid,'SELECT,INSERT,UPDATE,REFERENCES')
+ OR has_table_privilege(r,t.oid,'DELETE,TRUNCATE,TRIGGER') THEN
+ RAISE EXCEPTION 'F1_EDITORIAL_DIRECT_ACL % %.%',r,t.nspname,t.relname; END IF;
+ END LOOP;
+ END LOOP;
+ IF n=0 THEN RAISE EXCEPTION 'F1_EDITORIAL_INVENTORY_EMPTY'; END IF;
+ RAISE NOTICE 'F1_EDITORIAL_NORM_TABLES_CHECKED %',n;
+ FOR t IN SELECT c.oid,s.nspname,c.relname FROM pg_class c
+ JOIN pg_namespace s ON s.oid=c.relnamespace
+ WHERE s.nspname='canone_public' AND c.relkind='v'
+ LOOP
+ FOREACH r IN ARRAY ARRAY['anon','authenticated'] LOOP
+ IF has_any_column_privilege(r,t.oid,'SELECT') THEN
+ RAISE EXCEPTION 'F1_PUBLIC_VIEW_PREMATURE_GRANT % %',r,t.relname; END IF;
+ END LOOP;
+ END LOOP;
+END $editorial_acl$;
+SET LOCAL ROLE authenticated;
+DO $denied$
+BEGIN
+ BEGIN PERFORM payload FROM canone_editorial.content_item_version; RAISE EXCEPTION 'F1_RAW_PAYLOAD_READ'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ BEGIN PERFORM source_quote FROM canone_editorial.verification; RAISE EXCEPTION 'F1_RAW_EVIDENCE_READ'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ BEGIN PERFORM body FROM canone_norms.norm_item; RAISE EXCEPTION 'F1_RAW_NORM_READ'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+END $denied$;
+RESET ROLE;
+SET LOCAL ROLE anon;
+DO $anon$
+BEGIN
+ BEGIN PERFORM title FROM canone_public.v_public_content; RAISE EXCEPTION 'F1_PREMATURE_PUBLIC_CONTENT'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+END $anon$;
+RESET ROLE;
+ROLLBACK;
+SQL
+echo PASS_F1_BATCH_EDITORIAL_NORM_RLS_DENY_DEFAULT
 for role in authenticated anon;do
  if db "SET ROLE $role; SELECT * FROM canone_ops.srs_due_private_ci();" >/tmp/canone-f1-ns01-denial 2>&1;then
   echo "FAIL_BROWSER_SQL_EXECUTE_EXPOSED_$role";exit 1
