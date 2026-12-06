@@ -721,6 +721,101 @@ RESET ROLE;
 ROLLBACK;
 SQL
 echo PASS_F1_BATCH_EDITORIAL_NORM_RLS_DENY_DEFAULT
+# Consolidated F1-F3/F4/F5/G/H: test effective boundaries and rollback.
+# Closure is evidence-only: do not mark legacy objects closed without review.
+pg <<'SQL'
+BEGIN;
+INSERT INTO auth.users(id) VALUES ('fa111111-1111-4111-8111-111111111111'),('fa222222-2222-4222-8222-222222222222');
+INSERT INTO canone_learning.note(id,user_id,body) VALUES
+ ('fa333333-3333-4333-8333-333333333333','fa111111-1111-4111-8111-111111111111','Synthetic owner'),
+ ('fa444444-4444-4444-8444-444444444444','fa222222-2222-4222-8222-222222222222','Synthetic other');
+INSERT INTO canone_commerce.plan(id,key,name,billing_period) VALUES ('fa555555-5555-4555-8555-555555555555','f1-final-ci','Synthetic plan','mensal');
+INSERT INTO canone_commerce.subscription(user_id,plan_id,status) VALUES
+ ('fa111111-1111-4111-8111-111111111111','fa555555-5555-4555-8555-555555555555','ativa'),
+ ('fa222222-2222-4222-8222-222222222222','fa555555-5555-4555-8555-555555555555','ativa');
+INSERT INTO canone_commerce.payment(user_id,provider,provider_ref,amount_cents,status) VALUES
+ ('fa111111-1111-4111-8111-111111111111','interno','f1-final-a',100,'pago'),
+ ('fa222222-2222-4222-8222-222222222222','interno','f1-final-b',200,'pago');
+INSERT INTO canone_commerce.entitlement(user_id,feature_key,source) VALUES
+ ('fa111111-1111-4111-8111-111111111111','cfc.exam','admin'),
+ ('fa222222-2222-4222-8222-222222222222','cfc.exam','admin');
+-- Narrow the experimental financial projection: raw provider payload is not a browser contract.
+REVOKE SELECT ON canone_commerce.payment FROM authenticated;
+GRANT SELECT(id,user_id,amount_cents,currency,status,paid_at,created_at) ON canone_commerce.payment TO authenticated;
+DO $boundaries$
+DECLARE t record; r text; n integer:=0;
+BEGIN
+ FOR t IN SELECT c.oid,s.nspname,c.relname FROM pg_class c JOIN pg_namespace s ON s.oid=c.relnamespace
+ WHERE s.nspname IN ('canone_admin','canone_ops','canone_audit','canone_bridge') AND c.relkind IN ('r','p')
+ LOOP
+ n:=n+1;
+ FOREACH r IN ARRAY ARRAY['anon','authenticated'] LOOP
+ IF has_any_column_privilege(r,t.oid,'SELECT,INSERT,UPDATE,REFERENCES') OR has_table_privilege(r,t.oid,'DELETE,TRUNCATE,TRIGGER') THEN RAISE EXCEPTION 'F1_ADMIN_OPS_ACL % %.%',r,t.nspname,t.relname; END IF;
+ END LOOP;
+ END LOOP;
+ IF n=0 THEN RAISE EXCEPTION 'F1_ADMIN_INVENTORY_EMPTY'; END IF;
+ FOR t IN SELECT c.oid,c.relname FROM pg_class c JOIN pg_namespace s ON s.oid=c.relnamespace
+ WHERE s.nspname='canone_learning' AND c.relname IN ('item_option','answer_key','answer_key_entry','exam_attempt','exam_attempt_answer','exam_review_receipt')
+ LOOP
+ FOREACH r IN ARRAY ARRAY['anon','authenticated'] LOOP
+ IF has_any_column_privilege(r,t.oid,'SELECT,INSERT,UPDATE,REFERENCES') OR has_table_privilege(r,t.oid,'DELETE,TRUNCATE,TRIGGER') THEN RAISE EXCEPTION 'F1_EXAM_DIRECT_ACL % %',r,t.relname; END IF;
+ END LOOP;
+ END LOOP;
+ FOR t IN SELECT c.oid,c.relname FROM pg_class c JOIN pg_namespace s ON s.oid=c.relnamespace
+ WHERE s.nspname='canone_commerce' AND c.relkind IN ('r','p')
+ LOOP
+ IF has_any_column_privilege('authenticated',t.oid,'INSERT,UPDATE,REFERENCES') OR has_table_privilege('authenticated',t.oid,'DELETE,TRUNCATE,TRIGGER') THEN RAISE EXCEPTION 'F1_FINANCIAL_CLIENT_WRITE %',t.relname; END IF;
+ IF has_any_column_privilege('anon',t.oid,'SELECT,INSERT,UPDATE,REFERENCES') OR has_table_privilege('anon',t.oid,'DELETE,TRUNCATE,TRIGGER') THEN RAISE EXCEPTION 'F1_FINANCIAL_ANON %',t.relname; END IF;
+ END LOOP;
+ RAISE NOTICE 'F1_ADMIN_OPS_TABLES_CHECKED %',n;
+END $boundaries$;
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','fa111111-1111-4111-8111-111111111111',true);
+DO $owner$
+DECLARE n integer;
+BEGIN
+ IF (SELECT count(*) FROM canone_learning.note WHERE id IN ('fa333333-3333-4333-8333-333333333333','fa444444-4444-4444-8444-444444444444'))<>1 THEN RAISE EXCEPTION 'F1_NOTE_OWNER_SCOPE'; END IF;
+ UPDATE canone_learning.note SET body='Forbidden' WHERE id='fa444444-4444-4444-8444-444444444444';
+ GET DIAGNOSTICS n=ROW_COUNT;
+ IF n<>0 THEN RAISE EXCEPTION 'F1_NOTE_CROSS_UPDATE'; END IF;
+ BEGIN INSERT INTO canone_learning.note(user_id,body) VALUES ('fa222222-2222-4222-8222-222222222222','Forbidden'); RAISE EXCEPTION 'F1_NOTE_CROSS_INSERT'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ IF (SELECT count(*) FROM canone_commerce.subscription WHERE user_id IN ('fa111111-1111-4111-8111-111111111111','fa222222-2222-4222-8222-222222222222'))<>1 THEN RAISE EXCEPTION 'F1_SUBSCRIPTION_SCOPE'; END IF;
+ IF (SELECT sum(amount_cents) FROM canone_commerce.payment WHERE user_id IN ('fa111111-1111-4111-8111-111111111111','fa222222-2222-4222-8222-222222222222')) IS DISTINCT FROM 100::bigint THEN RAISE EXCEPTION 'F1_PAYMENT_SCOPE'; END IF;
+ IF (SELECT count(*) FROM canone_commerce.entitlement WHERE user_id IN ('fa111111-1111-4111-8111-111111111111','fa222222-2222-4222-8222-222222222222'))<>1 THEN RAISE EXCEPTION 'F1_ENTITLEMENT_SCOPE'; END IF;
+ BEGIN PERFORM raw_payload FROM canone_commerce.payment; RAISE EXCEPTION 'F1_RAW_PAYMENT_EXPOSED'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ BEGIN UPDATE canone_commerce.entitlement SET revoked_at=NULL; RAISE EXCEPTION 'F1_ENTITLEMENT_CLIENT_WRITE'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ BEGIN PERFORM is_correct FROM canone_learning.item_option; RAISE EXCEPTION 'F1_ANSWER_EXPOSED'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ BEGIN PERFORM value FROM canone_ops.setting; RAISE EXCEPTION 'F1_SETTING_EXPOSED'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+END $owner$;
+RESET ROLE;
+SAVEPOINT f1_recovery;
+UPDATE canone_learning.note SET body='Temporary recovery mutation' WHERE id='fa333333-3333-4333-8333-333333333333';
+ROLLBACK TO SAVEPOINT f1_recovery;
+DO $recovery$
+BEGIN
+ IF (SELECT body FROM canone_learning.note WHERE id='fa333333-3333-4333-8333-333333333333') IS DISTINCT FROM 'Synthetic owner' THEN RAISE EXCEPTION 'F1_SAVEPOINT_RECOVERY_FAILED'; END IF;
+ IF (SELECT count(*) FROM canone_audit.verify_chain())<>0 THEN RAISE EXCEPTION 'F1_AUDIT_CHAIN_INVALID'; END IF;
+END $recovery$;
+ROLLBACK;
+DO $cleanup$
+BEGIN
+ IF EXISTS(SELECT 1 FROM auth.users WHERE id IN ('fa111111-1111-4111-8111-111111111111','fa222222-2222-4222-8222-222222222222')) THEN RAISE EXCEPTION 'F1_FINAL_FIXTURE_PERSISTED'; END IF;
+END $cleanup$;
+SQL
+echo PASS_F1_COMBINED_F3_F4_F5_G_SECURITY_RECOVERY
+# F1-H inventory integrity gate, not formal closure. No synthetic signoff.
+python3 - <<'PY'
+import json
+from pathlib import Path
+q=json.loads(Path("inventories/s22/CANONE_NS01_CLOSURE_QUEUE.json").read_text())
+e=q["entries"]
+assert len(e)==182 and len({x["id"] for x in e})==182
+assert sum(x["category"]=="policies" for x in e)==80
+assert all(x.get("source_sha256") and x.get("required_evidence") for x in e)
+closed=[x for x in e if x.get("closed_at")]
+assert all(x.get("reviewer_signoff") and x.get("ci_evidence_url") and x.get("decision") for x in closed)
+print("F1_H_INVENTORY_GATE",len(e),"closed",len(closed),"open",len(e)-len(closed))
+PY
 for role in authenticated anon;do
  if db "SET ROLE $role; SELECT * FROM canone_ops.srs_due_private_ci();" >/tmp/canone-f1-ns01-denial 2>&1;then
   echo "FAIL_BROWSER_SQL_EXECUTE_EXPOSED_$role";exit 1
