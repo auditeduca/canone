@@ -93,15 +93,9 @@ jobs:
         run: |
           python3 tools/check_canone_alpha9.py --root . --check
           node --test tests/alpha9-gateway.test.mjs
-      - name: NS-01 verify 182 legacy object declarations and candidate lineage
+      - name: F1 C/D integrated evidence automation and SQL lineage (offline)
         shell: bash
-        run: |
-          python3 tools/reconcile_s22_objects.py --root . --check
-          python3 -m unittest discover -s tests -p 'test_ns01_object_reconciliation.py' -v
-      - name: F1 NS01 every SQL declaration closure queue and original source blob integrity
-        run: |
-          python3 tools/ns01_closure_queue.py
-          python3 -m unittest discover -s tests -p 'test_ns01_closure_queue.py' -v
+        run: bash tests/f1_cd_integrated.sh
       - name: F1 NS01 private SRS due HTTP gateway contract and field validation
         run: node --test tests/f1_ns01_srs_gateway.test.mjs
       - name: F1 NS01 SRS due private contract static tests

@@ -6,6 +6,7 @@ import hashlib
 import json
 import re
 import subprocess
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -60,14 +61,19 @@ def source_hashes():
     return {"checked": len(paths), "mismatches": mismatches, "status": "HOLD" if mismatches else "PASS"}
 
 def shell_syntax():
-    p = subprocess.run(["bash", "-n", str(ROOT / "tests/pg17_f1_ns01_due.sh")], capture_output=True, text=True, timeout=30)
-    return {"status": "PASS" if p.returncode == 0 else "FAIL", "stderr": p.stderr[:4000]}
+    results = {}
+    for name in ("pg17_f1_ns01_due.sh", "pg17_f1_a_integrated.sh", "pg17_f1_ab_integrated.sh", "pg17_ns03_http_real_pg.sh", "f1_cd_integrated.sh"):
+        path = ROOT / "tests" / name
+        p = subprocess.run(["bash", "-n", str(path)], capture_output=True, text=True, timeout=30)
+        results[name] = {"status": "PASS" if p.returncode == 0 else "FAIL", "stderr": p.stderr[:4000]}
+    return {"status": "PASS" if all(x["status"] == "PASS" for x in results.values()) else "FAIL", "scripts": results}
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--strict", action="store_true", help="fail on open gates; never authorizes deployment")
     args = parser.parse_args()
     jobs = {"inventory": inventory, "candidate_hashes": source_hashes, "shell_syntax": shell_syntax}
+    started = time.monotonic()
     report = {"mode": "READ_ONLY_NO_GO", "checks": {}, "errors": {}}
     with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
         futures = {name: pool.submit(fn) for name, fn in jobs.items()}
@@ -80,8 +86,9 @@ def main():
     blocked = bool(report["errors"] or inv.get("closed_recorded") != 182 or inv.get("runtime_blockers") or any(v.get("status") in ("FAIL","HOLD") for v in report["checks"].values()))
     report["f1_gate"] = "HOLD" if blocked else "REVIEW_REQUIRED"
     report["deployment"] = "NO_GO"
+    report["duration_seconds"] = round(time.monotonic()-started, 3)
     print(json.dumps(report, ensure_ascii=False, indent=2))
-    return 1 if report["errors"] or (args.strict and blocked) else 0
+    return 1 if report["errors"] or any(v.get("status") in ("FAIL","HOLD") for v in report["checks"].values()) or (args.strict and blocked) else 0
 
 if __name__ == "__main__":
     raise SystemExit(main())
