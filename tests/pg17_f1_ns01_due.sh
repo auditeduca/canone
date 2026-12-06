@@ -1205,6 +1205,48 @@ END $rls_remaining$;
 ROLLBACK;
 SQL
 echo PASS_F1_UNIFIED_PROJECTION_CORPUS_PREFLIGHT_PRIVILEGES
+# B1: strict versioned synthetic corpus boundary; no source publication.
+pg <<'SQL'
+BEGIN;
+SET LOCAL search_path=pg_catalog;
+CREATE FUNCTION canone_ops.validate_corpus_v1_ci(p jsonb) RETURNS integer
+LANGUAGE plpgsql IMMUTABLE SECURITY INVOKER SET search_path=pg_catalog AS $v$
+DECLARE q jsonb; opts jsonb; n integer; ord integer; seen integer[]:=ARRAY[]::integer[]; k text; val jsonb;
+BEGIN
+ IF jsonb_typeof(p) IS DISTINCT FROM 'object' OR p->>'schema_version' IS DISTINCT FROM '1' OR p->>'scope' IS DISTINCT FROM 'synthetic_ci' OR COALESCE(p->>'id','') !~ '^[a-zA-Z0-9_-]{1,120}$' OR COALESCE(p->>'ano','') !~ '^(19|20)[0-9]{2}$' OR COALESCE(p->>'edicao','') !~ '^[1-9][0-9]?$' OR COALESCE(p->>'tipo_prova','') !~ '^T[0-9]{2}$' OR COALESCE(p->>'exam_type','') !~ '^[A-Za-z0-9_-]{1,40}$' OR COALESCE(btrim(p->>'banca'),'')='' OR COALESCE(p->>'gabarito_type','') NOT IN ('definitive','preliminary') OR jsonb_typeof(p->'questoes') IS DISTINCT FROM 'array' OR COALESCE(p->>'source_sha256','') !~ '^[a-f0-9]{64}$' OR p->>'rights_status' IS DISTINCT FROM 'synthetic_only' THEN
+ RAISE EXCEPTION 'B1_INVALID_ENVELOPE' USING ERRCODE='22023';
+ END IF;
+ n:=jsonb_array_length(p->'questoes');
+ IF n NOT BETWEEN 1 AND 100 OR octet_length(p::text)>2000000 THEN RAISE EXCEPTION 'B1_SIZE' USING ERRCODE='22023'; END IF;
+ FOR q IN SELECT value FROM jsonb_array_elements(p->'questoes') LOOP
+ IF jsonb_typeof(q) IS DISTINCT FROM 'object' OR COALESCE(q->>'numero','') !~ '^[1-9][0-9]{0,2}$' OR jsonb_typeof(q->'enunciado') IS DISTINCT FROM 'string' OR COALESCE(btrim(q->>'enunciado'),'')='' OR jsonb_typeof(q->'alternativas') IS DISTINCT FROM 'object' OR NOT(q ? 'gabarito') THEN RAISE EXCEPTION 'B1_QUESTION_SHAPE' USING ERRCODE='22023'; END IF;
+ ord:=(q->>'numero')::integer;
+ IF ord>n OR ord=ANY(seen) THEN RAISE EXCEPTION 'B1_ORDINAL' USING ERRCODE='22023'; END IF;
+ seen:=array_append(seen,ord);
+ opts:=q->'alternativas';
+ IF (SELECT count(*) FROM jsonb_object_keys(opts)) NOT BETWEEN 2 AND 5 THEN RAISE EXCEPTION 'B1_OPTIONS_COUNT' USING ERRCODE='22023'; END IF;
+ FOR k,val IN SELECT key,value FROM jsonb_each(opts) LOOP
+ IF k !~ '^[A-E]$' OR jsonb_typeof(val) IS DISTINCT FROM 'string' OR btrim(val#>>'{}')='' THEN RAISE EXCEPTION 'B1_OPTION' USING ERRCODE='22023'; END IF;
+ END LOOP;
+ -- Missing/blank answer never implies annulment; require explicit marker.
+ IF q->>'gabarito' IS NULL OR (q->>'gabarito'<>'*' AND NOT(opts ? (q->>'gabarito'))) THEN RAISE EXCEPTION 'B1_ANSWER' USING ERRCODE='22023'; END IF;
+ END LOOP;
+ RETURN n;
+END $v$;
+REVOKE ALL ON FUNCTION canone_ops.validate_corpus_v1_ci(jsonb) FROM PUBLIC,anon,authenticated,service_role;
+DO $test$
+DECLARE p jsonb; bad jsonb; n integer:=0;
+BEGIN
+ p:=jsonb_build_object('schema_version',1,'scope','synthetic_ci','id','b1-ci','ano',2026,'edicao',1,'tipo_prova','T01','exam_type','Suf','banca','Synthetic','gabarito_type','definitive','source_sha256',repeat('a',64),'rights_status','synthetic_only','questoes',jsonb_build_array(jsonb_build_object('numero',1,'enunciado','Synthetic question','alternativas',jsonb_build_object('A','One','B','Two'),'gabarito','A')));
+ IF canone_ops.validate_corpus_v1_ci(p)<>1 OR canone_ops.validate_corpus_v1_ci(jsonb_set(p,'{questoes,0,gabarito}','"*"'))<>1 THEN RAISE EXCEPTION 'B1_VALID_REJECTED'; END IF;
+ FOR bad IN SELECT x FROM unnest(ARRAY[p-'source_sha256',p-'rights_status',jsonb_set(p,'{scope}','"real"'),jsonb_set(p,'{questoes,0,numero}','2'),jsonb_set(p,'{questoes,0,enunciado}','" "'),jsonb_set(p,'{questoes,0,gabarito}','"Z"'),jsonb_set(p,'{questoes,0,gabarito}','null'),jsonb_set(p,'{questoes,0,alternativas}','{"A":"One","Z":"Two"}'),jsonb_set(p,'{questoes}', '[]'),p || jsonb_build_object('questoes',(p->'questoes')||(p->'questoes'))]) AS u(x) LOOP
+ BEGIN PERFORM canone_ops.validate_corpus_v1_ci(bad); RAISE EXCEPTION 'B1_INVALID_ACCEPTED'; EXCEPTION WHEN SQLSTATE '22023' THEN n:=n+1; END;
+ END LOOP;
+ IF n<>10 THEN RAISE EXCEPTION 'B1_NEGATIVE_COUNT'; END IF;
+END $test$;
+ROLLBACK;
+SQL
+echo PASS_F1_B1_CORPUS_CONTRACT positives=2 negatives=10
 # Final evidence batch: timestamps, actual SQL role, account/subtopic boundary.
 pg <<'SQL'
 BEGIN;
