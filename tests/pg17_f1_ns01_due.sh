@@ -65,6 +65,53 @@ BEGIN
 END $rls$;
 SQL
 echo PASS_F1_RLS_TABLE_COVERAGE
+# Audit the sixteen staged views and browser ACLs on private relations.
+pg <<'SQL'
+DO $views$
+DECLARE v record; n integer:=0; browser text; target text; p oid; privilege text;
+BEGIN
+ FOR v IN SELECT c.oid,c.relname,s.nspname,c.reloptions
+ FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace s ON s.oid=c.relnamespace
+ WHERE s.nspname IN ('canone_public','canone_subscriber','canone_admin') AND c.relkind='v'
+ LOOP
+  n:=n+1;
+  IF NOT COALESCE('security_invoker=true'=ANY(v.reloptions),false) THEN
+   RAISE EXCEPTION 'F1_VIEW_NOT_INVOKER %.%',v.nspname,v.relname;
+  END IF;
+  IF v.nspname='canone_admin' OR v.relname IN ('v_exam_questions','v_item_options') THEN
+   FOREACH browser IN ARRAY ARRAY['anon','authenticated'] LOOP
+    IF pg_catalog.has_any_column_privilege(browser,v.oid,'SELECT') THEN
+     RAISE EXCEPTION 'F1_PRIVATE_VIEW_EXPOSED % %.%',browser,v.nspname,v.relname;
+    END IF;
+   END LOOP;
+  END IF;
+ END LOOP;
+ IF n<16 THEN RAISE EXCEPTION 'F1_VIEW_INVENTORY_INCOMPLETE %',n; END IF;
+ FOREACH target IN ARRAY ARRAY[
+ 'canone_learning.answer_key','canone_learning.answer_key_entry',
+ 'canone_learning.exam_attempt','canone_learning.exam_attempt_answer',
+ 'canone_learning.exam_review_receipt','canone_identity.private_profile',
+ 'canone_identity.user_role','canone_audit.audit_log'
+ ] LOOP
+  p:=pg_catalog.to_regclass(target);
+  IF p IS NULL THEN RAISE EXCEPTION 'F1_PRIVATE_TABLE_MISSING %',target; END IF;
+  FOREACH browser IN ARRAY ARRAY['anon','authenticated'] LOOP
+   FOREACH privilege IN ARRAY ARRAY['SELECT','INSERT','UPDATE','REFERENCES'] LOOP
+    IF pg_catalog.has_any_column_privilege(browser,p,privilege) THEN
+     RAISE EXCEPTION 'F1_PRIVATE_COLUMN_ACL % % %',browser,target,privilege;
+    END IF;
+   END LOOP;
+   FOREACH privilege IN ARRAY ARRAY['DELETE','TRUNCATE','TRIGGER'] LOOP
+    IF pg_catalog.has_table_privilege(browser,p,privilege) THEN
+     RAISE EXCEPTION 'F1_PRIVATE_TABLE_ACL % % %',browser,target,privilege;
+    END IF;
+   END LOOP;
+  END LOOP;
+ END LOOP;
+ RAISE NOTICE 'F1_VIEWS_CHECKED % PRIVATE_TABLES_CHECKED 8',n;
+END $views$;
+SQL
+echo PASS_F1_VIEW_AND_PRIVATE_TABLE_ACL
 for role in authenticated anon;do
  if db "SET ROLE $role; SELECT * FROM canone_ops.srs_due_private_ci();" >/tmp/canone-f1-ns01-denial 2>&1;then
   echo "FAIL_BROWSER_SQL_EXECUTE_EXPOSED_$role";exit 1
