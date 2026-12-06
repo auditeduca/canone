@@ -871,19 +871,18 @@ INSERT INTO canone_learning.answer_key(id,exam_form_id,status,source_id) VALUES
  ('fb666666-6666-4666-8666-666666666666','fb444444-4444-4444-8444-444444444444','preliminar','fb333333-3333-4333-8333-333333333333');
 DO $negative$
 BEGIN
- BEGIN INSERT INTO canone_learning.answer_key(exam_form_id,status,source_id,supersedes_id) VALUES('fb555555-5555-4555-8555-555555555555','definitivo','fb333333-3333-4333-8333-333333333333','fb666666-6666-4666-8666-666666666666'); RAISE EXCEPTION 'F1_CROSS_FORM_LINEAGE_ACCEPTED'; EXCEPTION WHEN check_violation THEN NULL; END;
+ BEGIN INSERT INTO canone_learning.answer_key(exam_form_id,status,source_id,supersedes_id) VALUES('fb555555-5555-4555-8555-555555555555','preliminar','fb333333-3333-4333-8333-333333333333','fb666666-6666-4666-8666-666666666666'); RAISE EXCEPTION 'F1_CROSS_FORM_LINEAGE_ACCEPTED'; EXCEPTION WHEN check_violation THEN IF SQLERRM<>'F1_KEY_LINEAGE' THEN RAISE; END IF; END;
  BEGIN INSERT INTO canone_learning.answer_key_entry(answer_key_id,ordinal,is_annulled) VALUES('fb666666-6666-4666-8666-666666666666',3,true); RAISE EXCEPTION 'F1_INVALID_POSITION_ACCEPTED'; EXCEPTION WHEN check_violation THEN NULL; END;
 END $negative$;
 INSERT INTO canone_learning.answer_key_entry(answer_key_id,ordinal,is_annulled) VALUES('fb666666-6666-4666-8666-666666666666',1,true);
--- Exercise completeness with synthetic definitive key in same transaction.
-INSERT INTO canone_learning.answer_key(id,exam_form_id,status,source_id,supersedes_id) VALUES
- ('fb777777-7777-4777-8777-777777777777','fb444444-4444-4444-8444-444444444444','definitivo','fb333333-3333-4333-8333-333333333333','fb666666-6666-4666-8666-666666666666');
+-- Preserve existing seal contract: an incomplete preliminary cannot become definitive.
+-- Cross-form lineage negative uses a preliminary UPDATE, not prohibited direct definitive INSERT.
 DO $incomplete$ BEGIN
- BEGIN PERFORM canone_learning.assert_answer_key_complete_ci('fb777777-7777-4777-8777-777777777777'); RAISE EXCEPTION 'F1_INCOMPLETE_KEY_ACCEPTED'; EXCEPTION WHEN check_violation THEN NULL; END;
+ BEGIN UPDATE canone_learning.answer_key SET status='definitivo' WHERE id='fb666666-6666-4666-8666-666666666666'; RAISE EXCEPTION 'F1_INCOMPLETE_KEY_SEALED'; EXCEPTION WHEN check_violation THEN NULL; END;
 END $incomplete$;
-INSERT INTO canone_learning.answer_key_entry(answer_key_id,ordinal,is_annulled) VALUES
- ('fb777777-7777-4777-8777-777777777777',1,true),('fb777777-7777-4777-8777-777777777777',2,true);
-SELECT canone_learning.assert_answer_key_complete_ci('fb777777-7777-4777-8777-777777777777');
+INSERT INTO canone_learning.answer_key_entry(answer_key_id,ordinal,is_annulled) VALUES('fb666666-6666-4666-8666-666666666666',2,true);
+UPDATE canone_learning.answer_key SET status='definitivo' WHERE id='fb666666-6666-4666-8666-666666666666';
+SELECT canone_learning.assert_answer_key_complete_ci('fb666666-6666-4666-8666-666666666666');
 ROLLBACK;
 SQL
 echo PASS_F1_BATCH_ANSWER_KEY_VALIDATION_LINEAGE_COMPLETENESS
