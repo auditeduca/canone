@@ -333,18 +333,7 @@ LANGUAGE sql STABLE SECURITY INVOKER SET search_path=pg_catalog AS $staff$
 $staff$;
 CREATE FUNCTION canone_ops.current_request_id_ci() RETURNS text
 LANGUAGE sql STABLE SECURITY INVOKER SET search_path=pg_catalog AS $req$
- SELECT CASE WHEN current_setting('app.request_id',true) ~ '^[A-Za-z0-9_-]{1,128}for role in authenticated anon;do
- if db "SET ROLE $role; SELECT * FROM canone_ops.srs_due_private_ci();" >/tmp/canone-f1-ns01-denial 2>&1;then
-  echo "FAIL_BROWSER_SQL_EXECUTE_EXPOSED_$role";exit 1
- fi
- grep -q 'permission denied' /tmp/canone-f1-ns01-denial || { cat /tmp/canone-f1-ns01-denial;exit 1; }
-done
-rm -f /tmp/canone-f1-ns01-denial
-pg < tests/sql/f1_ns01_due_owner_tests_ephemeral.sql
-[[ "$(db "SELECT count(*) FROM auth.users WHERE id IN ('66666666-6666-4666-8666-666666666666','77777777-7777-4777-8777-777777777777');")" == 0 ]] ||
- { echo FAIL_TEST_FIXTURE_PERSISTED;exit 1; }
-echo PASS_F1_NS01_SRS_DUE_CANDIDATE two_users=isolated browser=denied entitlement=revoked limit=bounded
-
+ SELECT CASE WHEN current_setting('app.request_id',true) ~ '^[A-Za-z0-9_-]{1,128}$'
  THEN current_setting('app.request_id',true) ELSE NULL END
 $req$;
 REVOKE ALL ON FUNCTION canone_ops.current_area_ci(),canone_ops.is_staff_ci(),canone_ops.current_request_id_ci() FROM PUBLIC,anon,authenticated;
