@@ -623,6 +623,58 @@ END $audit$;
 ROLLBACK;
 SQL
 echo PASS_F1_BATCH_AUDITED_SUPPORT_ACCESS
+# F1-F1: exercise existing identity policies under actual authenticated role.
+pg <<'SQL'
+BEGIN;
+INSERT INTO auth.users(id) VALUES ('f4111111-1111-4111-8111-111111111111'),('f4222222-2222-4222-8222-222222222222');
+INSERT INTO canone_identity.user_profile(user_id,display_name) VALUES
+ ('f4111111-1111-4111-8111-111111111111','Synthetic owner'),
+ ('f4222222-2222-4222-8222-222222222222','Synthetic other');
+INSERT INTO canone_identity.private_profile(user_id) VALUES ('f4111111-1111-4111-8111-111111111111');
+DO $acl$
+DECLARE t text; r text;
+BEGIN
+ FOREACH t IN ARRAY ARRAY['private_profile','role','user_role','consent','consent_purpose'] LOOP
+ FOREACH r IN ARRAY ARRAY['anon','authenticated'] LOOP
+ IF has_any_column_privilege(r,'canone_identity.'||t,'SELECT,INSERT,UPDATE,REFERENCES')
+ OR has_table_privilege(r,'canone_identity.'||t,'DELETE,TRUNCATE,TRIGGER') THEN RAISE EXCEPTION 'F1_IDENTITY_PRIVATE_ACL % %',r,t; END IF;
+ END LOOP;
+ END LOOP;
+END $acl$;
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','f4111111-1111-4111-8111-111111111111',true);
+DO $owner$
+DECLARE n integer;
+BEGIN
+ IF (SELECT count(user_id) FROM canone_identity.user_profile)<>1 THEN RAISE EXCEPTION 'F1_PROFILE_CROSS_READ'; END IF;
+ UPDATE canone_identity.user_profile SET display_name='Synthetic changed' WHERE user_id='f4111111-1111-4111-8111-111111111111';
+ GET DIAGNOSTICS n=ROW_COUNT;
+ IF n<>1 THEN RAISE EXCEPTION 'F1_PROFILE_OWNER_UPDATE'; END IF;
+ UPDATE canone_identity.user_profile SET display_name='Forbidden' WHERE user_id='f4222222-2222-4222-8222-222222222222';
+ GET DIAGNOSTICS n=ROW_COUNT;
+ IF n<>0 THEN RAISE EXCEPTION 'F1_PROFILE_CROSS_UPDATE'; END IF;
+ BEGIN
+ UPDATE canone_identity.user_profile SET onboarded_at=now() WHERE user_id='f4111111-1111-4111-8111-111111111111';
+ RAISE EXCEPTION 'F1_PROFILE_PROTECTED_COLUMN';
+ EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ BEGIN
+ PERFORM user_id FROM canone_identity.private_profile;
+ RAISE EXCEPTION 'F1_PRIVATE_PROFILE_READ';
+ EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+END $owner$;
+SELECT set_config('request.jwt.claim.sub','',true);
+DO $empty$
+BEGIN
+ IF (SELECT count(user_id) FROM canone_identity.user_profile)<>0 THEN RAISE EXCEPTION 'F1_EMPTY_IDENTITY_PROFILE'; END IF;
+END $empty$;
+RESET ROLE;
+DO $persist$
+BEGIN
+ IF (SELECT display_name FROM canone_identity.user_profile WHERE user_id='f4222222-2222-4222-8222-222222222222') IS DISTINCT FROM 'Synthetic other' THEN RAISE EXCEPTION 'F1_OTHER_PROFILE_MUTATED'; END IF;
+END $persist$;
+ROLLBACK;
+SQL
+echo PASS_F1_BATCH_IDENTITY_RLS
 for role in authenticated anon;do
  if db "SET ROLE $role; SELECT * FROM canone_ops.srs_due_private_ci();" >/tmp/canone-f1-ns01-denial 2>&1;then
   echo "FAIL_BROWSER_SQL_EXECUTE_EXPOSED_$role";exit 1
