@@ -1,0 +1,349 @@
+{
+  "schema_version": 1,
+  "scope": "synthetic_ci",
+  "publication": "NO_GO",
+  "source_type": "ORIGINAL_GENERATED_FICTITIOUS_CASES",
+  "objective_source": "governance/f4_learning_objectives_pilot_v1.json",
+  "questoes": [
+    {
+      "id": "CANONE-P0-ORIGINAL-001",
+      "objective_id": "F4-SUF26-3-01-01-OBJ02",
+      "numero": 1,
+      "enunciado": "Uma entidade possui ativos de R$ 90.000 e obrigações de R$ 35.000. Qual é seu patrimônio líquido?",
+      "alternativas": {
+        "A": "R$ 55.000,00",
+        "B": "R$ 35.000,00",
+        "C": "R$ 125.000,00",
+        "D": "R$ 90.000,00"
+      },
+      "gabarito": "A",
+      "expected_value_brl": 55000,
+      "explicacao": "PL = ativo − passivo = 90.000 − 35.000.",
+      "editorial_review": "HOLD_EXPERT",
+      "rights": "ORIGINAL_GENERATED_TEST_ONLY"
+    },
+    {
+      "id": "CANONE-P0-ORIGINAL-002",
+      "objective_id": "F4-SUF26-3-01-01-OBJ03",
+      "numero": 2,
+      "enunciado": "Sócios integralizam R$ 18.000 em dinheiro. Qual o aumento do patrimônio líquido, sem outros fatos?",
+      "alternativas": {
+        "A": "R$ 0,00",
+        "B": "R$ 18.000,00",
+        "C": "R$ 36.000,00",
+        "D": "R$ 9.000,00"
+      },
+      "gabarito": "B",
+      "expected_value_brl": 18000,
+      "explicacao": "O aporte aumenta caixa e capital em R$ 18.000.",
+      "editorial_review": "HOLD_EXPERT",
+      "rights": "ORIGINAL_GENERATED_TEST_ONLY"
+    },
+    {
+      "id": "CANONE-P0-ORIGINAL-003",
+      "objective_id": "F4-SUF26-3-01-01-OBJ04",
+      "numero": 3,
+      "enunciado": "Uma dívida de R$ 12.000 é paga integralmente com caixa. Qual a variação do patrimônio líquido?",
+      "alternativas": {
+        "A": "R$ 12.000,00",
+        "B": "R$ -12.000,00",
+        "C": "R$ 0,00",
+        "D": "R$ 24.000,00"
+      },
+      "gabarito": "C",
+      "expected_value_brl": 0,
+      "explicacao": "Ativo e passivo diminuem igualmente; não há resultado.",
+      "editorial_review": "HOLD_EXPERT",
+      "rights": "ORIGINAL_GENERATED_TEST_ONLY"
+    },
+    {
+      "id": "CANONE-P0-ORIGINAL-004",
+      "objective_id": "F4-SUF26-3-01-02-OBJ02",
+      "numero": 4,
+      "enunciado": "Mercadorias de R$ 7.500 são compradas a prazo, sem tributos no exercício. Qual o aumento do saldo credor de fornecedores?",
+      "alternativas": {
+        "A": "R$ 0,00",
+        "B": "R$ 15.000,00",
+        "C": "R$ 3.750,00",
+        "D": "R$ 7.500,00"
+      },
+      "gabarito": "D",
+      "expected_value_brl": 7500,
+      "explicacao": "Débito em estoque e crédito em fornecedores pelo mesmo valor.",
+      "editorial_review": "HOLD_EXPERT",
+      "rights": "ORIGINAL_GENERATED_TEST_ONLY"
+    },
+    {
+      "id": "CANONE-P0-ORIGINAL-005",
+      "objective_id": "F4-SUF26-3-01-02-OBJ03",
+      "numero": 5,
+      "enunciado": "O razão apresenta caixa devedor de R$ 25.000, estoque devedor de R$ 15.000 e fornecedores credor de R$ 12.000. Qual saldo credor de capital equilibra o balancete, supondo ausência de outras contas?",
+      "alternativas": {
+        "A": "R$ 28.000,00",
+        "B": "R$ 40.000,00",
+        "C": "R$ 52.000,00",
+        "D": "R$ 12.000,00"
+      },
+      "gabarito": "A",
+      "expected_value_brl": 28000,
+      "explicacao": "Débitos de 40.000 menos créditos de 12.000 = 28.000.",
+      "editorial_review": "HOLD_EXPERT",
+      "rights": "ORIGINAL_GENERATED_TEST_ONLY"
+    },
+    {
+      "id": "CANONE-P0-ORIGINAL-006",
+      "objective_id": "F4-SUF26-3-01-03-OBJ03",
+      "numero": 6,
+      "enunciado": "Um equipamento de R$ 60.000 tem valor residual estimado de R$ 12.000 e vida útil de 8 anos. Pelo método linear, qual a depreciação anual?",
+      "alternativas": {
+        "A": "R$ 7.500,00",
+        "B": "R$ 6.000,00",
+        "C": "R$ 9.000,00",
+        "D": "R$ 48.000,00"
+      },
+      "gabarito": "B",
+      "expected_value_brl": 6000,
+      "explicacao": "Base depreciável de 48.000 dividida por 8.",
+      "editorial_review": "HOLD_EXPERT",
+      "rights": "ORIGINAL_GENERATED_TEST_ONLY"
+    },
+    {
+      "id": "CANONE-P0-ORIGINAL-007",
+      "objective_id": "F4-SUF26-3-01-04-OBJ02",
+      "numero": 7,
+      "enunciado": "Estoque inicial de R$ 14.000, compras de R$ 36.000 e estoque final de R$ 11.000. Sem outros movimentos, qual o custo das mercadorias vendidas?",
+      "alternativas": {
+        "A": "R$ 25.000,00",
+        "B": "R$ 33.000,00",
+        "C": "R$ 39.000,00",
+        "D": "R$ 61.000,00"
+      },
+      "gabarito": "C",
+      "expected_value_brl": 39000,
+      "explicacao": "CMV = 14.000 + 36.000 − 11.000.",
+      "editorial_review": "HOLD_EXPERT",
+      "rights": "ORIGINAL_GENERATED_TEST_ONLY"
+    },
+    {
+      "id": "CANONE-P0-ORIGINAL-008",
+      "objective_id": "F4-SUF26-3-01-04-OBJ03",
+      "numero": 8,
+      "enunciado": "Receitas de R$ 85.000 e despesas de R$ 61.000, sem outros componentes. Qual o resultado?",
+      "alternativas": {
+        "A": "R$ 146.000,00",
+        "B": "R$ 61.000,00",
+        "C": "R$ 85.000,00",
+        "D": "R$ 24.000,00"
+      },
+      "gabarito": "D",
+      "expected_value_brl": 24000,
+      "explicacao": "Resultado = receitas − despesas.",
+      "editorial_review": "HOLD_EXPERT",
+      "rights": "ORIGINAL_GENERATED_TEST_ONLY"
+    },
+    {
+      "id": "CANONE-P0-ORIGINAL-009",
+      "objective_id": "F4-SUF26-3-01-05-OBJ02",
+      "numero": 9,
+      "enunciado": "Ativo circulante de R$ 42.000 e não circulante de R$ 68.000. Qual o total do ativo?",
+      "alternativas": {
+        "A": "R$ 110.000,00",
+        "B": "R$ 26.000,00",
+        "C": "R$ 68.000,00",
+        "D": "R$ 42.000,00"
+      },
+      "gabarito": "A",
+      "expected_value_brl": 110000,
+      "explicacao": "Somam-se os dois grupos do ativo.",
+      "editorial_review": "HOLD_EXPERT",
+      "rights": "ORIGINAL_GENERATED_TEST_ONLY"
+    },
+    {
+      "id": "CANONE-P0-ORIGINAL-010",
+      "objective_id": "F4-SUF26-3-01-06-OBJ02",
+      "numero": 10,
+      "enunciado": "Receita líquida de R$ 110.000 e custo das vendas de R$ 72.000. Qual o lucro bruto?",
+      "alternativas": {
+        "A": "R$ 182.000,00",
+        "B": "R$ 38.000,00",
+        "C": "R$ 72.000,00",
+        "D": "R$ 110.000,00"
+      },
+      "gabarito": "B",
+      "expected_value_brl": 38000,
+      "explicacao": "Lucro bruto = receita líquida − custo das vendas.",
+      "editorial_review": "HOLD_EXPERT",
+      "rights": "ORIGINAL_GENERATED_TEST_ONLY"
+    },
+    {
+      "id": "CANONE-P0-ORIGINAL-011",
+      "objective_id": "F4-SUF26-3-01-01-OBJ02",
+      "numero": 11,
+      "enunciado": "Uma empresa tem passivos de R$ 48.000 e patrimônio líquido de R$ 72.000. Qual o ativo total?",
+      "alternativas": {
+        "A": "R$ 24.000,00",
+        "B": "R$ 72.000,00",
+        "C": "R$ 120.000,00",
+        "D": "R$ 48.000,00"
+      },
+      "gabarito": "C",
+      "expected_value_brl": 120000,
+      "explicacao": "Ativo = passivo + patrimônio líquido.",
+      "editorial_review": "HOLD_EXPERT",
+      "rights": "ORIGINAL_GENERATED_TEST_ONLY"
+    },
+    {
+      "id": "CANONE-P0-ORIGINAL-012",
+      "objective_id": "F4-SUF26-3-01-01-OBJ04",
+      "numero": 12,
+      "enunciado": "Um empréstimo de R$ 20.000 é recebido em caixa. Desconsiderando encargos, qual o aumento do patrimônio líquido?",
+      "alternativas": {
+        "A": "R$ 20.000,00",
+        "B": "R$ -20.000,00",
+        "C": "R$ 40.000,00",
+        "D": "R$ 0,00"
+      },
+      "gabarito": "D",
+      "expected_value_brl": 0,
+      "explicacao": "Caixa e obrigação aumentam pelo mesmo valor.",
+      "editorial_review": "HOLD_EXPERT",
+      "rights": "ORIGINAL_GENERATED_TEST_ONLY"
+    },
+    {
+      "id": "CANONE-P0-ORIGINAL-013",
+      "objective_id": "F4-SUF26-3-01-02-OBJ02",
+      "numero": 13,
+      "enunciado": "Um cliente liquida uma duplicata de R$ 9.000 em dinheiro, sem desconto. Qual a redução de contas a receber?",
+      "alternativas": {
+        "A": "R$ 9.000,00",
+        "B": "R$ 0,00",
+        "C": "R$ 18.000,00",
+        "D": "R$ 4.500,00"
+      },
+      "gabarito": "A",
+      "expected_value_brl": 9000,
+      "explicacao": "Debita-se caixa e credita-se contas a receber.",
+      "editorial_review": "HOLD_EXPERT",
+      "rights": "ORIGINAL_GENERATED_TEST_ONLY"
+    },
+    {
+      "id": "CANONE-P0-ORIGINAL-014",
+      "objective_id": "F4-SUF26-3-01-03-OBJ03",
+      "numero": 14,
+      "enunciado": "Uma máquina de R$ 32.000, residual zero e vida útil de quatro anos, é depreciada linearmente. Qual o valor contábil após dois anos completos?",
+      "alternativas": {
+        "A": "R$ 8.000,00",
+        "B": "R$ 16.000,00",
+        "C": "R$ 24.000,00",
+        "D": "R$ 32.000,00"
+      },
+      "gabarito": "B",
+      "expected_value_brl": 16000,
+      "explicacao": "Depreciação acumulada = 16.000; saldo contábil = 16.000.",
+      "editorial_review": "HOLD_EXPERT",
+      "rights": "ORIGINAL_GENERATED_TEST_ONLY"
+    },
+    {
+      "id": "CANONE-P0-ORIGINAL-015",
+      "objective_id": "F4-SUF26-3-01-04-OBJ02",
+      "numero": 15,
+      "enunciado": "Uma loja adquire 30 unidades idênticas a R$ 40 cada, sem outros custos. Vende 12 unidades. Qual o custo do estoque remanescente?",
+      "alternativas": {
+        "A": "R$ 480,00",
+        "B": "R$ 1.200,00",
+        "C": "R$ 720,00",
+        "D": "R$ 360,00"
+      },
+      "gabarito": "C",
+      "expected_value_brl": 720,
+      "explicacao": "Restam 18 unidades × 40.",
+      "editorial_review": "HOLD_EXPERT",
+      "rights": "ORIGINAL_GENERATED_TEST_ONLY"
+    },
+    {
+      "id": "CANONE-P0-ORIGINAL-016",
+      "objective_id": "F4-SUF26-3-01-04-OBJ03",
+      "numero": 16,
+      "enunciado": "Uma prestação de serviço de R$ 5.000 foi concluída e a receita integralmente reconhecida; o cliente pagará no mês seguinte. Sem outros fatos, qual o aumento do resultado?",
+      "alternativas": {
+        "A": "R$ 0,00",
+        "B": "R$ -5.000,00",
+        "C": "R$ 10.000,00",
+        "D": "R$ 5.000,00"
+      },
+      "gabarito": "D",
+      "expected_value_brl": 5000,
+      "explicacao": "O reconhecimento da receita não depende do recebimento neste cenário.",
+      "editorial_review": "HOLD_EXPERT",
+      "rights": "ORIGINAL_GENERATED_TEST_ONLY"
+    },
+    {
+      "id": "CANONE-P0-ORIGINAL-017",
+      "objective_id": "F4-SUF26-3-01-05-OBJ02",
+      "numero": 17,
+      "enunciado": "Ativo total de R$ 200.000 e passivo de R$ 130.000. Qual o patrimônio líquido?",
+      "alternativas": {
+        "A": "R$ 70.000,00",
+        "B": "R$ 330.000,00",
+        "C": "R$ 130.000,00",
+        "D": "R$ 200.000,00"
+      },
+      "gabarito": "A",
+      "expected_value_brl": 70000,
+      "explicacao": "PL = 200.000 − 130.000.",
+      "editorial_review": "HOLD_EXPERT",
+      "rights": "ORIGINAL_GENERATED_TEST_ONLY"
+    },
+    {
+      "id": "CANONE-P0-ORIGINAL-018",
+      "objective_id": "F4-SUF26-3-01-06-OBJ02",
+      "numero": 18,
+      "enunciado": "Lucro bruto de R$ 54.000 e despesas operacionais de R$ 21.000, sem outros resultados. Qual o resultado operacional?",
+      "alternativas": {
+        "A": "R$ 75.000,00",
+        "B": "R$ 33.000,00",
+        "C": "R$ 21.000,00",
+        "D": "R$ 54.000,00"
+      },
+      "gabarito": "B",
+      "expected_value_brl": 33000,
+      "explicacao": "54.000 − 21.000 = 33.000.",
+      "editorial_review": "HOLD_EXPERT",
+      "rights": "ORIGINAL_GENERATED_TEST_ONLY"
+    },
+    {
+      "id": "CANONE-P0-ORIGINAL-019",
+      "objective_id": "F4-SUF26-3-01-02-OBJ03",
+      "numero": 19,
+      "enunciado": "Débitos de um balancete somam R$ 91.000. Créditos somam R$ 88.000 antes de uma conta credora omitida. Qual o valor dessa conta para igualar os totais?",
+      "alternativas": {
+        "A": "R$ 179.000,00",
+        "B": "R$ 91.000,00",
+        "C": "R$ 3.000,00",
+        "D": "R$ 88.000,00"
+      },
+      "gabarito": "C",
+      "expected_value_brl": 3000,
+      "explicacao": "Diferença entre débitos e créditos = 3.000.",
+      "editorial_review": "HOLD_EXPERT",
+      "rights": "ORIGINAL_GENERATED_TEST_ONLY"
+    },
+    {
+      "id": "CANONE-P0-ORIGINAL-020",
+      "objective_id": "F4-SUF26-3-01-01-OBJ03",
+      "numero": 20,
+      "enunciado": "O patrimônio líquido inicial é R$ 80.000. O período tem lucro de R$ 15.000 e aporte de R$ 10.000, sem distribuições. Qual o patrimônio líquido final?",
+      "alternativas": {
+        "A": "R$ 85.000,00",
+        "B": "R$ 95.000,00",
+        "C": "R$ 55.000,00",
+        "D": "R$ 105.000,00"
+      },
+      "gabarito": "D",
+      "expected_value_brl": 105000,
+      "explicacao": "80.000 + 15.000 + 10.000 = 105.000.",
+      "editorial_review": "HOLD_EXPERT",
+      "rights": "ORIGINAL_GENERATED_TEST_ONLY"
+    }
+  ]
+}

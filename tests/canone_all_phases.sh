@@ -21,6 +21,8 @@ run(){
 }
 f4(){
  set -e
+ python3 tools/f4_original_question_bank.py || return 1
+ python3 -m unittest discover -s tests -p 'test_f4_original_question_bank.py' -v || return 1
  for task in remaining_objectives_gate norm_revision_gate objective_pilot_gate atomization_gate eqt_modalities official_source_curriculum; do
   if [[ "$task" == official_source_curriculum ]]; then python3 "tools/f4_$task.py" --check || return 1; else python3 "tools/f4_$task.py" || return 1; fi
   python3 -m unittest discover -s tests -p "test_f4_$task.py" -v || return 1
