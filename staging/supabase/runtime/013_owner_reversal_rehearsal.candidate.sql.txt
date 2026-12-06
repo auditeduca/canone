@@ -1,0 +1,69 @@
+-- A12: reverse A11 isolated installation, restoring exact captured owners.
+-- NO-GO: never execute against remote databases.
+BEGIN;
+SET LOCAL search_path=pg_catalog;
+DO $candidate_guard$ BEGIN
+ IF current_database()<>'canone_alpha7_ci' OR current_setting('server_version_num')::integer NOT BETWEEN 170000 AND 179999 OR to_regclass('canone_control.migration_catalog') IS NOT NULL OR to_regprocedure('canone_ops.srs_due_private_ci(uuid,integer)') IS NULL THEN RAISE EXCEPTION 'REFUSE_NON_EPHEMERAL_CANONE_ENV'; END IF;
+END $candidate_guard$;
+
+DO $restore$ DECLARE x record; BEGIN
+ IF to_regclass('canone_owner_install_ci.previous_owner') IS NULL THEN RAISE EXCEPTION 'A12_NO_BASELINE'; END IF;
+ IF (SELECT count(*) FROM canone_owner_install_ci.previous_owner)<>7 THEN RAISE EXCEPTION 'A12_BASELINE_COUNT'; END IF;
+ FOR x IN SELECT * FROM canone_owner_install_ci.previous_owner LOOP
+ IF to_regprocedure(x.signature) IS NULL OR NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname=x.owner_name) THEN RAISE EXCEPTION 'A12_INVALID_BASELINE'; END IF;
+ EXECUTE format('ALTER FUNCTION %s OWNER TO %I',to_regprocedure(x.signature),x.owner_name);
+ END LOOP;
+END $restore$;
+DROP POLICY f1_ent_owner ON canone_commerce.entitlement;
+DROP POLICY f1_sub_owner ON canone_commerce.subscription;
+DROP POLICY f1_plan_owner ON canone_commerce.plan;
+DROP POLICY f1_feature_owner ON canone_commerce.plan_feature;
+DROP POLICY f1_srs_owner_read ON canone_learning.user_item_state;
+DROP POLICY f1_srs_subject_read ON canone_learning.item_subject;
+DROP POLICY f1_start_form ON canone_learning.exam_form;
+DROP POLICY f1_start_track ON canone_taxonomy.exam_track;
+DROP POLICY f1_start_edition ON canone_taxonomy.exam_edition;
+DROP POLICY f1_start_key ON canone_learning.answer_key;
+DROP POLICY f1_start_attempt_insert ON canone_learning.exam_attempt;
+DROP POLICY f1_start_attempt_read ON canone_learning.exam_attempt;
+DROP POLICY f1_finish_read ON canone_learning.exam_attempt;
+DROP POLICY f1_finish_write ON canone_learning.exam_attempt;
+DROP POLICY f1_answer_attempt_read ON canone_learning.exam_attempt;
+DROP POLICY f1_answer_attempt_write ON canone_learning.exam_attempt;
+DROP POLICY f1_answer_form ON canone_learning.exam_form_item;
+DROP POLICY f1_answer_key ON canone_learning.answer_key;
+DROP POLICY f1_answer_entry ON canone_learning.answer_key_entry;
+DROP POLICY f1_answer_read ON canone_learning.exam_attempt_answer;
+DROP POLICY f1_answer_insert ON canone_learning.exam_attempt_answer;
+DROP POLICY f1_answer_update ON canone_learning.exam_attempt_answer;
+DROP POLICY f1_reveal_attempt ON canone_learning.exam_attempt;
+DROP POLICY f1_reveal_answer ON canone_learning.exam_attempt_answer;
+DROP POLICY f1_reveal_key ON canone_learning.answer_key;
+DROP POLICY f1_reveal_entry ON canone_learning.answer_key_entry;
+DROP POLICY f1_srs_material_attempt ON canone_learning.exam_attempt;
+DROP POLICY f1_srs_material_lock ON canone_learning.exam_attempt;
+DROP POLICY f1_srs_material_answer ON canone_learning.exam_attempt_answer;
+DROP POLICY f1_srs_material_receipt_read ON canone_learning.exam_review_receipt;
+DROP POLICY f1_srs_material_receipt_insert ON canone_learning.exam_review_receipt;
+DROP POLICY f1_srs_material_event_read ON canone_learning.review_event;
+DROP POLICY f1_srs_material_event_insert ON canone_learning.review_event;
+DROP POLICY f1_srs_material_state_read ON canone_learning.user_item_state;
+DROP POLICY f1_srs_material_state_insert ON canone_learning.user_item_state;
+DROP POLICY f1_srs_material_state_update ON canone_learning.user_item_state;
+DROP OWNED BY canone_srs_owner_ci RESTRICT;
+DROP OWNED BY canone_entitlement_owner_ci RESTRICT;
+DROP OWNED BY canone_exam_start_owner_ci RESTRICT;
+DROP OWNED BY canone_exam_finish_owner_ci RESTRICT;
+DROP OWNED BY canone_exam_answer_owner_ci RESTRICT;
+DROP OWNED BY canone_exam_reveal_owner_ci RESTRICT;
+DROP OWNED BY canone_exam_srs_owner_ci RESTRICT;
+DROP ROLE canone_srs_owner_ci;
+DROP ROLE canone_entitlement_owner_ci;
+DROP ROLE canone_exam_start_owner_ci;
+DROP ROLE canone_exam_finish_owner_ci;
+DROP ROLE canone_exam_answer_owner_ci;
+DROP ROLE canone_exam_reveal_owner_ci;
+DROP ROLE canone_exam_srs_owner_ci;
+DROP TABLE canone_owner_install_ci.previous_owner;
+DROP SCHEMA canone_owner_install_ci;
+COMMIT;
