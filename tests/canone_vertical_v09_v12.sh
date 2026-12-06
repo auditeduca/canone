@@ -4,7 +4,7 @@ cd "$(dirname "$0")/.."
 for key in DATABASE_URL SUPABASE_DB_URL SUPABASE_DB_PASSWORD SUPABASE_SERVICE_ROLE_KEY CANONE_PG_DSN CANONE_SUPABASE_URL; do
  [[ -z "${!key:-}" ]] || { echo REFUSE_VERTICAL_REMOTE_ENV; exit 2; }
 done
-node --test tests/p0_module_entitlements_pilot.test.mjs
+node --test tests/p0_module_entitlements_pilot.test.mjs tests/p0_accounting_engine.test.mjs
 python3 - <<'PY'
 import csv,json
 from pathlib import Path
@@ -29,9 +29,9 @@ if rows is None: raise SystemExit('MODULE_SOURCE_HEADER_OR_CARDINALITY')
 r=json.loads(Path('planning/s23/V10_MODULE_ENGINE_CONTRACTS_V1.json').read_text())
 assert len(rows)==26 and len(r['modules'])==26
 assert rows==[x['id'] for x in r['modules']]
-assert sum(x['state']=='PILOT_ADAPTER' for x in r['modules'])==7
+assert sum(x['state']=='PILOT_ADAPTER' for x in r['modules'])==14
 assert r['production']=='NO_GO'
-print('PASS_V10_CANONICAL_MODULE_CONTRACTS 26/26 adapters=7 hold=19')
+print('PASS_V10_CANONICAL_MODULE_CONTRACTS 26/26 adapters=14 hold=12')
 PY
 code=0
 python3 source-s22/backend/db/shared-host/s22-contracts/s22_release_gate.py --strict || code=$?

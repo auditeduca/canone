@@ -5,7 +5,7 @@ import {createLearningPilot} from '../gateway/p0-original-learning-pilot.mjs';
 import {createModulePilot} from '../gateway/p0-module-entitlements-pilot.mjs';
 const load=p=>JSON.parse(readFileSync(new URL('../'+p,import.meta.url),'utf8'));
 const bank=load('content/cfc/p0_original_question_bank_v1.json'),registry=load('planning/s23/V10_MODULE_ENGINE_CONTRACTS_V1.json');
-test('V09/V10: 26 contracts, seven adapters, role boundaries, grant/replay/expiry/revoke',()=>{
+test('V09/V10: 26 contracts, fourteen adapters, role boundaries, grant/replay/expiry/revoke',()=>{
  let now=100;const learning=createLearningPilot({bank,syntheticOnly:true,clock:()=>now});
  const p=createModulePilot({learning,registry,syntheticOnly:true,clock:()=>now});
  assert.equal(p.catalog('student-a').length,26);
@@ -15,7 +15,7 @@ test('V09/V10: 26 contracts, seven adapters, role boundaries, grant/replay/expir
  assert.deepEqual(p.grant('editor-a','student-a','test-1',200),{replayed:false});
  assert.deepEqual(p.grant('editor-a','student-a','test-1',200),{replayed:true});
  assert.throws(()=>p.grant('editor-a','student-b','test-1',200),/RECEIPT_CONFLICT/);
- assert.equal(p.catalog('student-a').filter(m=>m.available).length,7);
+ assert.equal(p.catalog('student-a').filter(m=>m.available).length,14);
  assert.equal(p.catalog('student-b').filter(m=>m.available).length,0);
  assert.equal(p.execute('student-a','reposicao').length,20);
  assert.equal(p.execute('student-a','guia-de-bolso').length,3);
@@ -24,6 +24,9 @@ test('V09/V10: 26 contracts, seven adapters, role boundaries, grant/replay/expir
  assert.deepEqual(p.execute('student-a','plano-de-estudos'),[]);
  assert.deepEqual(p.execute('student-a','caderno-erros'),[]);
  assert.equal(p.execute('student-a','dashboard').attempts,0);
+ assert.equal(p.execute('student-a','calculadoras').annualCents,600000);
+ assert.equal(p.execute('student-a','dre-interativa').profit,100000);
+ assert.throws(()=>p.execute('student-b','calculadoras'),/FEATURE_NOT_AUTHORIZED/);
  assert.throws(()=>p.execute('student-a','duelo'),/MODULE_HOLD/);
  assert.throws(()=>p.execute('student-a','constructor'),/NOT_FOUND/);
  now=200;assert.throws(()=>p.execute('student-a','reposicao'),/FEATURE_NOT_AUTHORIZED/);

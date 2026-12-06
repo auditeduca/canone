@@ -1,3 +1,4 @@
+import {accountingModule} from './p0-accounting-engine.mjs';
 /** V09/V10: synthetic-only entitlement and module dispatch adapter. No billing or production Auth. */
 export function createModulePilot({learning,registry,clock=()=>Date.now(),syntheticOnly=false}){
  if(syntheticOnly!==true||registry?.scope!=='SYNTHETIC_ONLY'||registry.production!=='NO_GO'||registry.modules?.length!==26)throw Error('REFUSE_NON_SYNTHETIC');
@@ -8,7 +9,7 @@ export function createModulePilot({learning,registry,clock=()=>Date.now(),synthe
  const user=u=>{if(!allowed.has(u))fail('FORBIDDEN')};
  const operator=u=>{if(u!=='editor-a')fail('FORBIDDEN')};
  const valid=u=>{user(u);const g=grants.get(u);return !!g&&!g.revoked&&g.expiresAt>clock()};
- const dispatch=Object.freeze({simulados:'start','guia-de-bolso':'library','plano-de-estudos':'plan',reposicao:'catalog',glossario:'library','caderno-erros':'due',dashboard:'progress'});
+ const dispatch=Object.freeze({simulados:'start','guia-de-bolso':'library','plano-de-estudos':'plan',reposicao:'catalog',glossario:'library','caderno-erros':'due',dashboard:'progress',"contabilidade-ilustrada":"accounting:contabilidade-ilustrada","laboratorio":"accounting:laboratorio","calculadoras":"accounting:calculadoras","dre-interativa":"accounting:dre-interativa","balanco-3d":"accounting:balanco-3d","diario-e-razao":"accounting:diario-e-razao","matematica":"accounting:matematica"});
  for(const [id,m] of modules){
   if(m.publication!=='NO_GO'||(m.state==='PILOT_ADAPTER'&&(!Object.hasOwn(dispatch,id)||m.operation!==dispatch[id]))||(m.state!=='PILOT_ADAPTER'&&(m.state!=='HOLD_IMPLEMENTATION'||m.operation!==null)))fail('INVALID_MODULE_CONTRACT');
  }
@@ -20,7 +21,7 @@ export function createModulePilot({learning,registry,clock=()=>Date.now(),synthe
   },
   revoke(actor,u){operator(actor);user(u);const g=grants.get(u);if(g)g.revoked=true;return {revoked:true}},
   catalog(u){user(u);return [...modules.values()].map(m=>({id:m.id,engine:m.engine,state:m.state,available:m.state==='PILOT_ADAPTER'&&valid(u)}))},
-  execute(u,id){user(u);if(!valid(u))fail('FEATURE_NOT_AUTHORIZED');const m=modules.get(id);if(!m)fail('NOT_FOUND');if(m.state!=='PILOT_ADAPTER')fail('MODULE_HOLD');return learning[dispatch[id]](u)},
+  execute(u,id,input){user(u);if(!valid(u))fail('FEATURE_NOT_AUTHORIZED');const m=modules.get(id);if(!m)fail('NOT_FOUND');if(m.state!=='PILOT_ADAPTER')fail('MODULE_HOLD');return dispatch[id].startsWith('accounting:')?accountingModule(id,input):learning[dispatch[id]](u)},
   publish(actor){operator(actor);fail('PUBLICATION_NO_GO')}
  });
 }

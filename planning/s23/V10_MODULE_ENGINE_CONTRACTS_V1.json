@@ -32,8 +32,8 @@
       "id": "contabilidade-ilustrada",
       "ordinal": 4,
       "engine": "accounting",
-      "operation": null,
-      "state": "HOLD_IMPLEMENTATION",
+      "operation": "accounting:contabilidade-ilustrada",
+      "state": "PILOT_ADAPTER",
       "publication": "NO_GO"
     },
     {
@@ -56,16 +56,16 @@
       "id": "laboratorio",
       "ordinal": 7,
       "engine": "accounting",
-      "operation": null,
-      "state": "HOLD_IMPLEMENTATION",
+      "operation": "accounting:laboratorio",
+      "state": "PILOT_ADAPTER",
       "publication": "NO_GO"
     },
     {
       "id": "calculadoras",
       "ordinal": 8,
       "engine": "math",
-      "operation": null,
-      "state": "HOLD_IMPLEMENTATION",
+      "operation": "accounting:calculadoras",
+      "state": "PILOT_ADAPTER",
       "publication": "NO_GO"
     },
     {
@@ -80,24 +80,24 @@
       "id": "dre-interativa",
       "ordinal": 10,
       "engine": "accounting",
-      "operation": null,
-      "state": "HOLD_IMPLEMENTATION",
+      "operation": "accounting:dre-interativa",
+      "state": "PILOT_ADAPTER",
       "publication": "NO_GO"
     },
     {
       "id": "balanco-3d",
       "ordinal": 11,
       "engine": "accounting",
-      "operation": null,
-      "state": "HOLD_IMPLEMENTATION",
+      "operation": "accounting:balanco-3d",
+      "state": "PILOT_ADAPTER",
       "publication": "NO_GO"
     },
     {
       "id": "diario-e-razao",
       "ordinal": 12,
       "engine": "accounting",
-      "operation": null,
-      "state": "HOLD_IMPLEMENTATION",
+      "operation": "accounting:diario-e-razao",
+      "state": "PILOT_ADAPTER",
       "publication": "NO_GO"
     },
     {
@@ -128,8 +128,8 @@
       "id": "matematica",
       "ordinal": 16,
       "engine": "math",
-      "operation": null,
-      "state": "HOLD_IMPLEMENTATION",
+      "operation": "accounting:matematica",
+      "state": "PILOT_ADAPTER",
       "publication": "NO_GO"
     },
     {
