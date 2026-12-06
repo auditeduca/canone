@@ -1378,14 +1378,31 @@ BEGIN
  IF EXISTS(SELECT 1 FROM canone_editorial.source WHERE key='ci-import-b7-fail') OR EXISTS(SELECT 1 FROM canone_intake_ci.import_receipt WHERE batch_id=other) THEN RAISE EXCEPTION 'B7_RESIDUE'; END IF;
  IF (SELECT count(*) FROM canone_intake_ci.import_receipt)<>1 THEN RAISE EXCEPTION 'B4_RECEIPT_COUNT'; END IF;
 END $b_integrated$;
--- B8: verify actual synthetic source bytes rather than only hash syntax.
-DO $b8_hash$
-DECLARE raw bytea:=convert_to('CANONE synthetic fixture v1','UTF8'); actual text; supplied text;
+-- B8: bind actual input bytes to the parsed synthetic envelope; detached digest avoids self-reference.
+CREATE FUNCTION canone_ops.verify_corpus_bytes_ci(p_raw bytea,p_sha text) RETURNS jsonb
+LANGUAGE plpgsql IMMUTABLE SECURITY INVOKER SET search_path=pg_catalog AS $verify$
+DECLARE p jsonb;
 BEGIN
+ IF p_raw IS NULL OR octet_length(p_raw)>2000000 OR COALESCE(p_sha,'') !~ '^[a-f0-9]{64}$' OR encode(sha256(p_raw),'hex') IS DISTINCT FROM p_sha THEN RAISE EXCEPTION 'B8_SOURCE_HASH_MISMATCH' USING ERRCODE='22023'; END IF;
+ p:=convert_from(p_raw,'UTF8')::jsonb;
+ IF jsonb_typeof(p) IS DISTINCT FROM 'object' OR p ? 'source_sha256' THEN RAISE EXCEPTION 'B8_SOURCE_ENVELOPE' USING ERRCODE='22023'; END IF;
+ p:=p||jsonb_build_object('source_sha256',p_sha);
+ PERFORM canone_ops.validate_corpus_v1_ci(p);
+ RETURN p;
+END $verify$;
+REVOKE ALL ON FUNCTION canone_ops.verify_corpus_bytes_ci(bytea,text) FROM PUBLIC,anon,authenticated,service_role;
+DO $b8_hash$
+DECLARE raw bytea; actual text; p jsonb; b uuid; fm uuid;
+BEGIN
+ SELECT payload-'source_sha256' INTO STRICT p FROM canone_intake_ci.corpus_batch WHERE source_key='b2-good';
+ p:=jsonb_set(p,'{id}','"b8-verified"');
+ raw:=convert_to(p::text,'UTF8');
  actual:=encode(sha256(raw),'hex');
- supplied:=encode(sha256(convert_to('CANONE synthetic fixture v1','UTF8')),'hex');
- IF actual IS DISTINCT FROM supplied OR length(actual)<>64 THEN RAISE EXCEPTION 'B8_HASH_POSITIVE'; END IF;
- IF actual=encode(sha256(convert_to('CANONE synthetic fixture v2','UTF8')),'hex') THEN RAISE EXCEPTION 'B8_HASH_MUTATION_UNDETECTED'; END IF;
+ p:=canone_ops.verify_corpus_bytes_ci(raw,actual);
+ b:=canone_ops.stage_corpus_ci(p);
+ fm:=canone_ops.import_corpus_v1_ci(b);
+ IF NOT EXISTS(SELECT 1 FROM canone_learning.exam_form f JOIN canone_editorial.source src ON src.id=f.source_id WHERE f.id=fm AND src.content_sha256=actual) THEN RAISE EXCEPTION 'B8_HASH_LINEAGE'; END IF;
+ BEGIN PERFORM canone_ops.verify_corpus_bytes_ci(raw||convert_to(' ','UTF8'),actual); RAISE EXCEPTION 'B8_MUTATED_ACCEPTED'; EXCEPTION WHEN SQLSTATE '22023' THEN IF SQLERRM<>'B8_SOURCE_HASH_MISMATCH' THEN RAISE; END IF; END;
 END $b8_hash$;
 -- B5: exercise the real receipt FK with a nonexistent form; no fabricated success.
 DO $b5_fk$
@@ -1413,6 +1430,32 @@ echo PASS_F1_B1_CORPUS_CONTRACT positives=2 negatives=10
 echo PASS_F1_B2_QUARANTINE_ISOLATION
 [[ "$(db "SELECT count(*) FROM canone_editorial.source WHERE key IN ('ci-import-b2-good','ci-import-b7-fail');")" == 0 ]] || { echo FAIL_B10_DOMAIN_RESIDUE;exit 1; }
 echo PASS_F1_B_INTEGRATED_CANDIDATE atomic_import replay conflict rollback quarantine
+# B6: two independent sessions contend on the same source lock key.
+# Hold a session lock until signalled; polling proves it is acquired before contender starts.
+lockdir=$(mktemp -d)
+trap 'rm -rf "$lockdir"' EXIT
+(
+ pg <<'SQL'
+SELECT pg_advisory_lock(hashtextextended('b6-concurrent-source-ci',0));
+SELECT pg_sleep(8);
+SELECT pg_advisory_unlock(hashtextextended('b6-concurrent-source-ci',0));
+SQL
+) >"$lockdir/holder.log" 2>&1 &
+holder=$!
+seen=no
+for i in $(seq 1 60); do
+ if [[ "$(db "SELECT NOT pg_try_advisory_lock(hashtextextended('b6-concurrent-source-ci',0));")" == t ]]; then seen=yes; break; fi
+ sleep 0.1
+done
+if [[ "$seen" != yes ]]; then wait "$holder" || :; echo FAIL_B6_LOCK_NOT_OBSERVED; exit 1; fi
+if ! db "DO \$probe\$ BEGIN IF pg_try_advisory_xact_lock(hashtextextended('b6-concurrent-source-ci',0)) THEN RAISE EXCEPTION 'B6_CONCURRENT_LOCK_ACQUIRED'; END IF; IF NOT pg_try_advisory_xact_lock(hashtextextended('b6-independent-source-ci',0)) THEN RAISE EXCEPTION 'B6_UNRELATED_LOCK_BLOCKED'; END IF; END \$probe\$;"; then wait "$holder" || :; exit 1; fi
+wait "$holder"
+[[ "$(db "SELECT pg_try_advisory_xact_lock(hashtextextended('b6-concurrent-source-ci',0));")" == t ]] || { echo FAIL_B6_LOCK_NOT_RELEASED;exit 1; }
+rm -rf "$lockdir"
+trap - EXIT
+[[ "$(db "SELECT count(*) FROM canone_editorial.source WHERE key='ci-import-b8-verified';")" == 0 ]] || { echo FAIL_B8_SOURCE_RESIDUE;exit 1; }
+echo PASS_F1_B6_ADVISORY_LOCK_TWO_SESSIONS
+echo PASS_F1_B8_SYNTHETIC_BYTES_HASH_LINEAGE
 # Final evidence batch: timestamps, actual SQL role, account/subtopic boundary.
 pg <<'SQL'
 BEGIN;
