@@ -25,5 +25,14 @@ run "UPDATE canone_commerce.subscription SET status='ativa',trial_ends_at=NULL,
 # The pinned historical backend lockfile is used; never npm install an unpinned pg version.
 npm ci --prefix source-s22/backend --omit=dev --ignore-scripts --no-audit --no-fund >/dev/null
 node --check tests/ns03_http_pg17.test.mjs
-node --test tests/ns03_http_pg17.test.mjs
+# A14: run actual HTTP suite with durable segregated owners, then reverse even on failure.
+install='staging/supabase/runtime/012_owner_install_rehearsal.candidate.sql.txt'
+reverse='staging/supabase/runtime/013_owner_reversal_rehearsal.candidate.sql.txt'
+pgfile(){ docker exec -i "$CANONE_CI_PG17_CONTAINER" psql -X -qAt -U postgres -d canone_alpha7_ci -v ON_ERROR_STOP=1 < "$1"; }
+pgfile "$install"
+trap 'pgfile "$reverse"' EXIT
+CANONE_A14_SEGREGATED=yes node --test tests/ns03_http_pg17.test.mjs
+pgfile "$reverse"
+trap - EXIT
+echo PASS_F1_A14_HTTP_WITH_SEGREGATED_OWNERS
 echo PASS_NS03_HTTP_AUTH_MOCK_TO_REAL_PG17

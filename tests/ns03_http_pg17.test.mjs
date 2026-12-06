@@ -59,6 +59,10 @@ before(async () => {
   // The shell test must have provisioned the non-superuser login and seed account.
   const role = await admin.query("SELECT rolcanlogin, rolsuper FROM pg_roles WHERE rolname='canone_gateway_ci'");
   assert.deepEqual(role.rows,[{rolcanlogin:true,rolsuper:false}], 'PG gateway must never connect as superuser');
+  if(process.env.CANONE_A14_SEGREGATED==='yes'){
+    const owners=await admin.query("SELECT count(DISTINCT p.proowner)::integer AS n FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace JOIN pg_roles r ON r.oid=p.proowner WHERE n.nspname='canone_ops' AND r.rolname LIKE 'canone_%_owner_ci' AND NOT(r.rolsuper OR r.rolbypassrls OR r.rolcanlogin)");
+    assert.equal(owners.rows[0].n,7);
+  }
   const users = await admin.query('SELECT count(*)::integer AS n FROM auth.users WHERE id=ANY($1::uuid[])',[[A,B]]);
   assert.equal(users.rows[0].n,2,'Both synthetic users must have FK backing');
   const verifyUser=makeSupabaseAuthVerifier({url:'https://ns02-test-project.supabase.co/',
@@ -102,7 +106,13 @@ await test('NS03 real HTTP -> real PG17 with independent tenant permissions', as
   await t.test('06 B cannot operate A attempt, even with a valid grant',async()=>{
     const startB=await post('/api/v1/exam/start',tokenB,{formId:FORM});
     must(startB,200);attemptB=startB.body.data.id;
-    must(await post('/api/v1/exam/answer',tokenB,{attemptId:attemptA,ordinal:1,option:'B'}),403,'FORBIDDEN');
+    const hidden=await post('/api/v1/exam/answer',tokenB,{attemptId:attemptA,ordinal:1,option:'B'});
+    if(process.env.CANONE_A14_SEGREGATED==='yes'){
+      must(hidden,404,'OBJECT_NOT_FOUND');
+      const absent=await post('/api/v1/exam/answer',tokenB,{attemptId:'ffffffff-ffff-4fff-8fff-ffffffffffff',ordinal:1,option:'B'});
+      must(absent,404,'OBJECT_NOT_FOUND');
+      assert.deepEqual(hidden.body,absent.body);
+    }else must(hidden,403,'FORBIDDEN');
   });
   await t.test('07 answer retries update PG17 counts and hide verdict',async()=>{
     const wrong=await post('/api/v1/exam/answer',tokenA,{attemptId:attemptA,ordinal:1,option:'C'});
