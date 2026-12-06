@@ -1244,9 +1244,71 @@ BEGIN
  END LOOP;
  IF n<>10 THEN RAISE EXCEPTION 'B1_NEGATIVE_COUNT'; END IF;
 END $test$;
+-- B2: isolated intake, no publication or domain mutations.
+CREATE SCHEMA canone_intake_ci;
+REVOKE ALL ON SCHEMA canone_intake_ci FROM PUBLIC,anon,authenticated,service_role;
+CREATE TABLE canone_intake_ci.corpus_batch(
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ source_key text NOT NULL CHECK(length(source_key) BETWEEN 1 AND 120),
+ source_sha256 text NOT NULL CHECK(source_sha256 ~ '^[a-f0-9]{64}$'),
+ payload jsonb NOT NULL CHECK(jsonb_typeof(payload)='object'),
+ state text NOT NULL DEFAULT 'quarantine' CHECK(state IN ('quarantine','validated','rejected')),
+ rejection_code text,
+ created_at timestamptz NOT NULL DEFAULT now(),
+ CHECK((state='rejected')=(rejection_code IS NOT NULL)),
+ UNIQUE(source_key,source_sha256)
+);
+ALTER TABLE canone_intake_ci.corpus_batch ENABLE ROW LEVEL SECURITY;
+ALTER TABLE canone_intake_ci.corpus_batch FORCE ROW LEVEL SECURITY;
+REVOKE ALL ON canone_intake_ci.corpus_batch FROM PUBLIC,anon,authenticated,service_role;
+CREATE ROLE canone_intake_owner_ci NOLOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOREPLICATION;
+GRANT USAGE ON SCHEMA canone_intake_ci,canone_ops TO canone_intake_owner_ci;
+GRANT EXECUTE ON FUNCTION canone_ops.validate_corpus_v1_ci(jsonb) TO canone_intake_owner_ci;
+GRANT INSERT(source_key,source_sha256,payload),SELECT(id,source_key,source_sha256,payload,state,rejection_code),UPDATE(state,rejection_code) ON canone_intake_ci.corpus_batch TO canone_intake_owner_ci;
+CREATE POLICY b2_intake_insert ON canone_intake_ci.corpus_batch FOR INSERT TO canone_intake_owner_ci WITH CHECK(state='quarantine' AND rejection_code IS NULL);
+CREATE POLICY b2_intake_read ON canone_intake_ci.corpus_batch FOR SELECT TO canone_intake_owner_ci USING(true);
+CREATE POLICY b2_intake_transition ON canone_intake_ci.corpus_batch FOR UPDATE TO canone_intake_owner_ci USING(state='quarantine') WITH CHECK(state IN ('validated','rejected'));
+CREATE FUNCTION canone_ops.stage_corpus_ci(p jsonb) RETURNS uuid LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog AS $stage$
+DECLARE v_id uuid; v_error text;
+BEGIN
+ IF jsonb_typeof(p) IS DISTINCT FROM 'object' OR COALESCE(p->>'id','') !~ '^[a-zA-Z0-9_-]{1,120}$' OR COALESCE(p->>'source_sha256','') !~ '^[a-f0-9]{64}$' OR octet_length(p::text)>2000000 THEN RAISE EXCEPTION 'B2_UNSAFE_ENVELOPE' USING ERRCODE='22023'; END IF;
+ INSERT INTO canone_intake_ci.corpus_batch(source_key,source_sha256,payload) VALUES(p->>'id',p->>'source_sha256',p) RETURNING id INTO v_id;
+ BEGIN
+ PERFORM canone_ops.validate_corpus_v1_ci(p);
+ EXCEPTION WHEN SQLSTATE '22023' THEN GET STACKED DIAGNOSTICS v_error=MESSAGE_TEXT;
+ END;
+ UPDATE canone_intake_ci.corpus_batch SET state=CASE WHEN v_error IS NULL THEN 'validated' ELSE 'rejected' END,rejection_code=v_error WHERE id=v_id;
+ RETURN v_id;
+END $stage$;
+REVOKE ALL ON FUNCTION canone_ops.stage_corpus_ci(jsonb) FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION canone_ops.stage_corpus_ci(jsonb) TO canone_intake_owner_ci;
+SET LOCAL ROLE canone_intake_owner_ci;
+DO $b2$
+DECLARE p jsonb; good uuid; bad uuid;
+BEGIN
+ p:=jsonb_build_object('schema_version',1,'scope','synthetic_ci','id','b2-good','ano',2026,'edicao',1,'tipo_prova','T01','exam_type','Suf','banca','Synthetic','gabarito_type','definitive','source_sha256',repeat('b',64),'rights_status','synthetic_only','questoes',jsonb_build_array(jsonb_build_object('numero',1,'enunciado','Synthetic question','alternativas',jsonb_build_object('A','One','B','Two'),'gabarito','A')));
+ good:=canone_ops.stage_corpus_ci(p);
+ bad:=canone_ops.stage_corpus_ci(jsonb_set(jsonb_set(p,'{id}','"b2-bad"'),'{questoes,0,gabarito}','null'));
+ IF NOT EXISTS(SELECT 1 FROM canone_intake_ci.corpus_batch WHERE id=good AND state='validated' AND rejection_code IS NULL) OR NOT EXISTS(SELECT 1 FROM canone_intake_ci.corpus_batch WHERE id=bad AND state='rejected' AND rejection_code='B1_ANSWER') THEN RAISE EXCEPTION 'B2_STATE_WRONG'; END IF;
+ BEGIN PERFORM canone_ops.stage_corpus_ci(p-'source_sha256'); RAISE EXCEPTION 'B2_UNSAFE_ACCEPTED'; EXCEPTION WHEN SQLSTATE '22023' THEN NULL; END;
+ UPDATE canone_intake_ci.corpus_batch SET state='validated',rejection_code=NULL WHERE id=bad;
+ IF FOUND THEN RAISE EXCEPTION 'B2_REJECTED_REOPENED'; END IF;
+END $b2$;
+RESET ROLE;
+DO $b2_acl$
+DECLARE r text;
+BEGIN
+ FOREACH r IN ARRAY ARRAY['anon','authenticated','service_role'] LOOP
+ IF has_schema_privilege(r,'canone_intake_ci','USAGE') OR has_any_column_privilege(r,'canone_intake_ci.corpus_batch','SELECT,INSERT,UPDATE') OR has_function_privilege(r,'canone_ops.stage_corpus_ci(jsonb)','EXECUTE') OR pg_has_role(r,'canone_intake_owner_ci','MEMBER') THEN RAISE EXCEPTION 'B2_EXPOSED %',r; END IF;
+ END LOOP;
+ IF EXISTS(SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname IN ('canone_learning','canone_editorial','canone_taxonomy') AND c.relkind IN ('r','p') AND (has_any_column_privilege('canone_intake_owner_ci',c.oid,'INSERT,UPDATE') OR has_table_privilege('canone_intake_owner_ci',c.oid,'DELETE,TRUNCATE'))) THEN RAISE EXCEPTION 'B2_DOMAIN_WRITE'; END IF;
+END $b2_acl$;
 ROLLBACK;
 SQL
 echo PASS_F1_B1_CORPUS_CONTRACT positives=2 negatives=10
+[[ "$(db "SELECT count(*) FROM pg_namespace WHERE nspname='canone_intake_ci';")" == 0 ]] || { echo FAIL_B2_SCHEMA_RESIDUE;exit 1; }
+[[ "$(db "SELECT count(*) FROM pg_roles WHERE rolname='canone_intake_owner_ci';")" == 0 ]] || { echo FAIL_B2_ROLE_RESIDUE;exit 1; }
+echo PASS_F1_B2_QUARANTINE_ISOLATION
 # Final evidence batch: timestamps, actual SQL role, account/subtopic boundary.
 pg <<'SQL'
 BEGIN;
