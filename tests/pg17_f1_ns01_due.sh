@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+case "${CANONE_F1_SCOPE:-AB}" in A|AB) ;; *) echo REFUSE_UNKNOWN_F1_SCOPE;exit 2;; esac
 test "$GITHUB_ACTIONS" = true
 test "$CANONE_CI_PG17_ONLY" = yes
 [[ "$CANONE_CI_PG17_CONTAINER" =~ ^[0-9a-f]{12,64}$ ]] || { echo REFUSE_INVALID_PG_CONTAINER;exit 2; }
@@ -1205,6 +1206,7 @@ END $rls_remaining$;
 ROLLBACK;
 SQL
 echo PASS_F1_UNIFIED_PROJECTION_CORPUS_PREFLIGHT_PRIVILEGES
+if [[ "${CANONE_F1_SCOPE:-AB}" == AB ]]; then
 # B1: strict versioned synthetic corpus boundary; no source publication.
 { cat 'staging/supabase/runtime/014_corpus_intake_import_rehearsal.candidate.sql.txt'; cat 'tests/sql/f1_b_integrated_ephemeral.sql'; } | pg
 echo PASS_F1_B1_CORPUS_CONTRACT positives=2 negatives=10
@@ -1290,6 +1292,9 @@ trap - EXIT
 [[ "$(badmin "SELECT count(*) FROM pg_database WHERE datname='canone_b_concurrency_ci';")" == 0 ]] || { echo FAIL_B10_CLONE_RESIDUE;exit 1; }
 [[ "$(db "SELECT count(*) FROM pg_roles WHERE rolname='canone_intake_owner_ci';")" == 0 ]] || { echo FAIL_B10_ROLE_RESIDUE;exit 1; }
 echo PASS_F1_B6_FULL_CONCURRENT_IMPORT two_sessions=1_receipt
+else
+ echo SKIP_F1_B_EXPLICIT_A_SCOPE
+fi
 # Final evidence batch: timestamps, actual SQL role, account/subtopic boundary.
 pg <<'SQL'
 BEGIN;
