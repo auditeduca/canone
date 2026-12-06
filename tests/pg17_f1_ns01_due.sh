@@ -919,6 +919,75 @@ ROLLBACK;
 SQL
 echo PASS_F1_BATCH_ANSWER_KEY_VALIDATION_LINEAGE_COMPLETENESS
 echo PASS_F1_BATCH_DEFERRED_COMPLETENESS_CONSTRAINTS
+# F1-29: reconcile official answer projection, including annulment and deletion.
+# Scoped by form+position; shared items with conflicting keys fail closed.
+pg <<'SQL'
+BEGIN;
+SET LOCAL search_path=pg_catalog;
+CREATE FUNCTION canone_learning.assert_official_projection_ci(p_item uuid) RETURNS void
+LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog AS $projection$
+DECLARE k record; expected text; seen boolean:=false; n integer; matched integer;
+BEGIN
+ FOR k IN
+ SELECT f.exam_form_id, f.ordinal, a.id AS key_id,e.correct_option,e.is_annulled,e.ordinal AS entry_ordinal
+ FROM canone_learning.exam_form_item f
+ JOIN LATERAL (SELECT id FROM canone_learning.answer_key WHERE exam_form_id=f.exam_form_id ORDER BY (status='definitivo') DESC,published_at DESC NULLS LAST,created_at DESC,id LIMIT 1) a ON true
+ LEFT JOIN canone_learning.answer_key_entry e ON e.answer_key_id=a.id AND e.ordinal=f.ordinal
+ WHERE f.item_id=p_item
+ LOOP
+ IF k.entry_ordinal IS NULL THEN RAISE EXCEPTION 'F1_PROJECTION_MISSING_KEY_ENTRY' USING ERRCODE='23514'; END IF;
+ IF seen AND expected IS DISTINCT FROM k.correct_option THEN RAISE EXCEPTION 'F1_PROJECTION_CONFLICT' USING ERRCODE='23514'; END IF;
+ expected:=k.correct_option; seen:=true;
+ END LOOP;
+ IF NOT seen THEN RETURN; END IF;
+ SELECT count(*) FILTER(WHERE is_correct),count(*) FILTER(WHERE is_correct AND ordinal=expected)
+ INTO n,matched FROM canone_learning.item_option WHERE item_id=p_item;
+ IF (expected IS NULL AND n<>0) OR (expected IS NOT NULL AND (n<>1 OR matched<>1)) THEN
+ RAISE EXCEPTION 'F1_OFFICIAL_PROJECTION_MISMATCH' USING ERRCODE='23514'; END IF;
+END $projection$;
+CREATE FUNCTION canone_learning.reconcile_item_correct_ci() RETURNS trigger
+LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog AS $reconcile$
+BEGIN
+ IF TG_OP<>'INSERT' THEN PERFORM canone_learning.assert_official_projection_ci(OLD.item_id); END IF;
+ IF TG_OP<>'DELETE' THEN PERFORM canone_learning.assert_official_projection_ci(NEW.item_id); END IF;
+ RETURN NULL;
+END $reconcile$;
+REVOKE ALL ON FUNCTION canone_learning.assert_official_projection_ci(uuid),canone_learning.reconcile_item_correct_ci() FROM PUBLIC,anon,authenticated,service_role;
+-- Probe existing sealed fixture, deliberately corrupting only a temporary copy of the options.
+-- Real option mutations are tested below using a synthetic isolated form.
+INSERT INTO canone_taxonomy.exam_edition(id,code,label,edition_number,year,application_date,question_count,passing_score,status)
+ VALUES('fc111111-1111-4111-8111-111111111111','f1-projection-ci','Synthetic projection edition',1,2026,'2026-01-01',1,1,'realizada');
+INSERT INTO canone_taxonomy.exam_track(id,exam_edition_id,track_code,label,question_count,passing_score)
+ VALUES('fc222222-2222-4222-8222-222222222222','fc111111-1111-4111-8111-111111111111','suficiencia','Synthetic track',1,1);
+INSERT INTO canone_editorial.source(id,key,kind,title) VALUES('fc333333-3333-4333-8333-333333333333','f1-projection-ci','interno','Synthetic evidence');
+INSERT INTO canone_learning.exam_form(id,exam_track_id,form_code,form_label) VALUES('fc444444-4444-4444-8444-444444444444','fc222222-2222-4222-8222-222222222222','T01','Synthetic projection');
+-- Use an existing CI item; the fixture is rolled back and existing keys remain unchanged.
+INSERT INTO canone_learning.exam_form_item(exam_form_id,ordinal,item_id) VALUES('fc444444-4444-4444-8444-444444444444',1,'00000000-0000-4000-8000-000000000011');
+INSERT INTO canone_learning.answer_key(id,exam_form_id,status,source_id) VALUES('fc555555-5555-4555-8555-555555555555','fc444444-4444-4444-8444-444444444444','preliminar','fc333333-3333-4333-8333-333333333333');
+-- Missing entry must fail even when another form has a complete key.
+DO $missing$ BEGIN
+ BEGIN PERFORM canone_learning.assert_official_projection_ci('00000000-0000-4000-8000-000000000011'); RAISE EXCEPTION 'F1_MISSING_ENTRY_ACCEPTED'; EXCEPTION WHEN check_violation THEN IF SQLERRM<>'F1_PROJECTION_MISSING_KEY_ENTRY' THEN RAISE; END IF; END;
+END $missing$;
+-- Agree with the existing fixture's correct letter, avoiding cross-form divergence.
+INSERT INTO canone_learning.answer_key_entry(answer_key_id,ordinal,correct_option,is_annulled)
+ SELECT 'fc555555-5555-4555-8555-555555555555',1,ordinal,false FROM canone_learning.item_option
+ WHERE item_id='00000000-0000-4000-8000-000000000011' AND is_correct;
+DO $fixture$ BEGIN
+ IF (SELECT count(*) FROM canone_learning.answer_key_entry WHERE answer_key_id='fc555555-5555-4555-8555-555555555555')<>1 THEN RAISE EXCEPTION 'F1_PROJECTION_FIXTURE_EXPECTS_ONE_CORRECT'; END IF;
+END $fixture$;
+SELECT canone_learning.assert_official_projection_ci('00000000-0000-4000-8000-000000000011');
+CREATE CONSTRAINT TRIGGER f1_ci_reconcile_projection AFTER INSERT OR UPDATE OR DELETE ON canone_learning.item_option DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION canone_learning.reconcile_item_correct_ci();
+DO $tamper$ BEGIN
+ BEGIN
+ UPDATE canone_learning.item_option SET is_correct=false WHERE item_id='00000000-0000-4000-8000-000000000011' AND is_correct;
+ SET CONSTRAINTS ALL IMMEDIATE;
+ RAISE EXCEPTION 'F1_OFFICIAL_LETTER_REMOVAL_ACCEPTED';
+ EXCEPTION WHEN check_violation THEN NULL; END;
+END $tamper$;
+SELECT canone_learning.assert_official_projection_ci('00000000-0000-4000-8000-000000000011');
+ROLLBACK;
+SQL
+echo PASS_F1_BATCH_OFFICIAL_PROJECTION
 # F1-H inventory integrity gate, not formal closure. No synthetic signoff.
 python3 - <<'PY'
 import json
