@@ -839,6 +839,25 @@ BEGIN
  SELECT count(*),min(ordinal),max(ordinal) INTO n,lo,hi FROM canone_learning.answer_key_entry WHERE answer_key_id=p_key;
  IF n<>k.question_count OR lo IS DISTINCT FROM 1 OR hi IS DISTINCT FROM k.question_count THEN RAISE EXCEPTION 'F1_KEY_INCOMPLETE' USING ERRCODE='23514'; END IF;
 END $complete$;
+-- Deferred validation, preserving the existing immediate seal guards.
+CREATE FUNCTION canone_learning.trg_assert_answer_key_complete_ci() RETURNS trigger
+LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog AS $key_complete$
+BEGIN
+ PERFORM canone_learning.assert_answer_key_complete_ci(NEW.id);
+ RETURN NULL;
+END $key_complete$;
+CREATE FUNCTION canone_learning.trg_assert_answer_key_entry_complete_ci() RETURNS trigger
+LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog AS $entry_complete$
+BEGIN
+ IF TG_OP<>'INSERT' THEN PERFORM canone_learning.assert_answer_key_complete_ci(OLD.answer_key_id); END IF;
+ IF TG_OP<>'DELETE' THEN PERFORM canone_learning.assert_answer_key_complete_ci(NEW.answer_key_id); END IF;
+ RETURN NULL;
+END $entry_complete$;
+REVOKE ALL ON FUNCTION canone_learning.trg_assert_answer_key_complete_ci(),canone_learning.trg_assert_answer_key_entry_complete_ci() FROM PUBLIC,anon,authenticated,service_role;
+CREATE CONSTRAINT TRIGGER f1_ci_key_complete_deferred AFTER INSERT OR UPDATE ON canone_learning.answer_key
+ DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION canone_learning.trg_assert_answer_key_complete_ci();
+CREATE CONSTRAINT TRIGGER f1_ci_entry_complete_deferred AFTER INSERT OR UPDATE OR DELETE ON canone_learning.answer_key_entry
+ DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION canone_learning.trg_assert_answer_key_entry_complete_ci();
 CREATE FUNCTION canone_learning.check_exam_track_numbers_ci() RETURNS trigger
 LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog AS $track$
 DECLARE e record;
@@ -883,9 +902,23 @@ END $incomplete$;
 INSERT INTO canone_learning.answer_key_entry(answer_key_id,ordinal,is_annulled) VALUES('fb666666-6666-4666-8666-666666666666',2,true);
 UPDATE canone_learning.answer_key SET status='definitivo' WHERE id='fb666666-6666-4666-8666-666666666666';
 SELECT canone_learning.assert_answer_key_complete_ci('fb666666-6666-4666-8666-666666666666');
+-- Force deferred checks before rollback, equivalent to the constraint check at commit.
+SET CONSTRAINTS ALL IMMEDIATE;
+DO $deferred_catalog$
+BEGIN
+ IF (SELECT count(*) FROM pg_trigger WHERE tgname IN ('f1_ci_key_complete_deferred','f1_ci_entry_complete_deferred') AND tgdeferrable AND tginitdeferred)<>2 THEN RAISE EXCEPTION 'F1_DEFERRED_TRIGGER_CONTRACT'; END IF;
+END $deferred_catalog$;
+-- Independent probe tests the new deferred functions, without disabling real seal guards.
+CREATE TEMP TABLE f1_deferred_probe(id uuid);
+CREATE CONSTRAINT TRIGGER f1_probe_key_complete AFTER INSERT ON f1_deferred_probe
+ DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION canone_learning.trg_assert_answer_key_complete_ci();
+SET CONSTRAINTS ALL DEFERRED;
+INSERT INTO f1_deferred_probe VALUES('fb666666-6666-4666-8666-666666666666');
+SET CONSTRAINTS ALL IMMEDIATE;
 ROLLBACK;
 SQL
 echo PASS_F1_BATCH_ANSWER_KEY_VALIDATION_LINEAGE_COMPLETENESS
+echo PASS_F1_BATCH_DEFERRED_COMPLETENESS_CONSTRAINTS
 # F1-H inventory integrity gate, not formal closure. No synthetic signoff.
 python3 - <<'PY'
 import json
