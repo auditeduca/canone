@@ -1303,12 +1303,95 @@ BEGIN
  END LOOP;
  IF EXISTS(SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname IN ('canone_learning','canone_editorial','canone_taxonomy') AND c.relkind IN ('r','p') AND (has_any_column_privilege('canone_intake_owner_ci',c.oid,'INSERT,UPDATE') OR has_table_privilege('canone_intake_owner_ci',c.oid,'DELETE,TRUNCATE'))) THEN RAISE EXCEPTION 'B2_DOMAIN_WRITE'; END IF;
 END $b2_acl$;
+-- B3-B8: atomic synthetic import into actual domain relations, not publication.
+RESET ROLE;
+CREATE TABLE canone_intake_ci.import_receipt(
+ batch_id uuid PRIMARY KEY REFERENCES canone_intake_ci.corpus_batch(id),
+ source_key text NOT NULL UNIQUE,
+ payload jsonb NOT NULL,
+ form_id uuid NOT NULL UNIQUE REFERENCES canone_learning.exam_form(id)
+);
+ALTER TABLE canone_intake_ci.import_receipt ENABLE ROW LEVEL SECURITY;
+ALTER TABLE canone_intake_ci.import_receipt FORCE ROW LEVEL SECURITY;
+REVOKE ALL ON canone_intake_ci.import_receipt FROM PUBLIC,anon,authenticated,service_role;
+CREATE FUNCTION canone_ops.import_corpus_v1_ci(p_batch uuid) RETURNS uuid
+LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog AS $import$
+DECLARE b canone_intake_ci.corpus_batch%ROWTYPE; old canone_intake_ci.import_receipt%ROWTYPE;
+ src uuid; ed uuid; tr uuid; fm uuid; ct uuid; cv uuid; ci uuid; ver uuid; it uuid; ak uuid;
+ q jsonb; k text; body text; n integer; ord integer;
+BEGIN
+ SELECT * INTO STRICT b FROM canone_intake_ci.corpus_batch WHERE id=p_batch;
+ IF b.state<>'validated' THEN RAISE EXCEPTION 'B3_NOT_VALIDATED' USING ERRCODE='22023'; END IF;
+ n:=canone_ops.validate_corpus_v1_ci(b.payload);
+ IF b.payload->>'id' IS DISTINCT FROM b.source_key OR b.payload->>'source_sha256' IS DISTINCT FROM b.source_sha256 THEN RAISE EXCEPTION 'B8_PROVENANCE_MISMATCH' USING ERRCODE='22023'; END IF;
+ PERFORM pg_advisory_xact_lock(hashtextextended(b.source_key,0));
+ SELECT * INTO old FROM canone_intake_ci.import_receipt WHERE source_key=b.source_key;
+ IF FOUND THEN
+ IF old.payload IS DISTINCT FROM b.payload THEN RAISE EXCEPTION 'B4_PAYLOAD_CONFLICT' USING ERRCODE='23505'; END IF;
+ RETURN old.form_id;
+ END IF;
+ INSERT INTO canone_editorial.source(key,kind,title,content_sha256,notes) VALUES('ci-import-'||b.source_key,'interno','Synthetic CI source',b.source_sha256,'Synthetic only; no publication rights') RETURNING id INTO src;
+ INSERT INTO canone_taxonomy.exam_edition(code,label,edition_number,year,application_date,question_count,passing_score,status) VALUES('ci-import-'||b.source_key,'Synthetic CI edition',(b.payload->>'edicao')::int,(b.payload->>'ano')::int,make_date((b.payload->>'ano')::int,1,1),n,1,'realizada') RETURNING id INTO ed;
+ INSERT INTO canone_taxonomy.exam_track(exam_edition_id,track_code,specialty_code,label,question_count,passing_score) VALUES(ed,CASE WHEN lower(b.payload->>'exam_type')='suf' THEN 'suficiencia' ELSE 'eqt' END,CASE WHEN lower(b.payload->>'exam_type')='suf' THEN NULL ELSE upper(b.payload->>'exam_type') END,'Synthetic CI track',n,NULL) RETURNING id INTO tr;
+ INSERT INTO canone_learning.exam_form(exam_track_id,form_code,form_label,source_id) VALUES(tr,b.payload->>'tipo_prova','Synthetic CI form',src) RETURNING id INTO fm;
+ INSERT INTO canone_editorial.content_type(key,label,family,requires_verification) VALUES('ci-import-'||b.source_key,'Synthetic CI questions','avaliacao',false) RETURNING id INTO ct;
+ INSERT INTO canone_editorial.content_type_version(content_type_id,version) VALUES(ct,1) RETURNING id INTO cv;
+ FOR q IN SELECT value FROM jsonb_array_elements(b.payload->'questoes') ORDER BY (value->>'numero')::int LOOP
+ ord:=(q->>'numero')::int;
+ INSERT INTO canone_editorial.content_item(content_type_id,content_type_version_id,key,state,title) VALUES(ct,cv,b.source_key||'-'||ord,'rascunho',q->>'enunciado') RETURNING id INTO ci;
+ INSERT INTO canone_editorial.content_item_version(content_item_id,version,payload) VALUES(ci,1,q) RETURNING id INTO ver;
+ UPDATE canone_editorial.content_item SET current_version_id=ver WHERE id=ci;
+ INSERT INTO canone_learning.item(content_item_id,content_type_key,kind) VALUES(ci,'ci-import-'||b.source_key,'questao') RETURNING id INTO it;
+ FOR k,body IN SELECT key,value FROM jsonb_each_text(q->'alternativas') LOOP
+ INSERT INTO canone_learning.item_option(item_id,ordinal,body,is_correct,ordinal_pos) VALUES(it,k,body,k=q->>'gabarito',ascii(k)-64);
+ END LOOP;
+ INSERT INTO canone_learning.exam_form_item(exam_form_id,ordinal,item_id) VALUES(fm,ord,it);
+ END LOOP;
+ -- Keep the synthetic key preliminary regardless of requested status: no release.
+ INSERT INTO canone_learning.answer_key(exam_form_id,status,source_id,extraction) VALUES(fm,'preliminar',src,jsonb_build_object('scope','synthetic_ci','requested_status',b.payload->>'gabarito_type')) RETURNING id INTO ak;
+ FOR q IN SELECT value FROM jsonb_array_elements(b.payload->'questoes') LOOP
+ INSERT INTO canone_learning.answer_key_entry(answer_key_id,ordinal,correct_option,is_annulled) VALUES(ak,(q->>'numero')::int,NULLIF(q->>'gabarito','*'),q->>'gabarito'='*');
+ END LOOP;
+ INSERT INTO canone_intake_ci.import_receipt VALUES(p_batch,b.source_key,b.payload,fm);
+ RETURN fm;
+END $import$;
+REVOKE ALL ON FUNCTION canone_ops.import_corpus_v1_ci(uuid) FROM PUBLIC,anon,authenticated,service_role;
+DO $b_integrated$
+DECLARE b uuid; fm uuid; other uuid; p jsonb; rejected uuid; n integer;
+BEGIN
+ SELECT id,payload INTO STRICT b,p FROM canone_intake_ci.corpus_batch WHERE source_key='b2-good';
+ SELECT id INTO STRICT rejected FROM canone_intake_ci.corpus_batch WHERE source_key='b2-bad';
+ fm:=canone_ops.import_corpus_v1_ci(b);
+ IF fm IS NULL OR fm IS DISTINCT FROM canone_ops.import_corpus_v1_ci(b) THEN RAISE EXCEPTION 'B4_REPLAY_FAILED'; END IF;
+ IF (SELECT count(*) FROM canone_learning.exam_form_item WHERE exam_form_id=fm)<>1 OR (SELECT count(*) FROM canone_learning.answer_key_entry e JOIN canone_learning.answer_key k ON k.id=e.answer_key_id WHERE k.exam_form_id=fm AND k.status='preliminar')<>1 THEN RAISE EXCEPTION 'B5_DOMAIN_CARDINALITY'; END IF;
+ IF EXISTS(SELECT 1 FROM canone_learning.exam_form_item fi JOIN canone_learning.item i ON i.id=fi.item_id JOIN canone_editorial.content_item c ON c.id=i.content_item_id WHERE fi.exam_form_id=fm AND c.state<>'rascunho') THEN RAISE EXCEPTION 'B8_PUBLISHED'; END IF;
+ BEGIN PERFORM canone_ops.import_corpus_v1_ci(rejected); RAISE EXCEPTION 'B3_REJECTED_IMPORTED'; EXCEPTION WHEN SQLSTATE '22023' THEN NULL; END;
+ INSERT INTO canone_intake_ci.corpus_batch(source_key,source_sha256,payload,state) VALUES('b2-good',repeat('c',64),jsonb_set(p,'{source_sha256}',to_jsonb(repeat('c',64))),'validated') RETURNING id INTO other;
+ BEGIN PERFORM canone_ops.import_corpus_v1_ci(other); RAISE EXCEPTION 'B4_CONFLICT_ACCEPTED'; EXCEPTION WHEN unique_violation THEN IF SQLERRM<>'B4_PAYLOAD_CONFLICT' THEN RAISE; END IF; END;
+ -- Inject a failure after domain writes and verify subtransaction rollback.
+ INSERT INTO canone_intake_ci.corpus_batch(source_key,source_sha256,payload,state) VALUES('b7-fail',repeat('b',64),jsonb_set(p,'{id}','"b7-fail"'),'validated') RETURNING id INTO other;
+ BEGIN
+ PERFORM canone_ops.import_corpus_v1_ci(other);
+ RAISE EXCEPTION 'B7_INJECTED' USING ERRCODE='P0002';
+ EXCEPTION WHEN SQLSTATE 'P0002' THEN NULL;
+ END;
+ IF EXISTS(SELECT 1 FROM canone_editorial.source WHERE key='ci-import-b7-fail') OR EXISTS(SELECT 1 FROM canone_intake_ci.import_receipt WHERE batch_id=other) THEN RAISE EXCEPTION 'B7_RESIDUE'; END IF;
+ IF (SELECT count(*) FROM canone_intake_ci.import_receipt)<>1 THEN RAISE EXCEPTION 'B4_RECEIPT_COUNT'; END IF;
+END $b_integrated$;
+-- B9/B10: deny application roles and record experimental scope only.
+DO $b_audit$ DECLARE r text; BEGIN
+ FOREACH r IN ARRAY ARRAY['anon','authenticated','service_role'] LOOP
+ IF has_function_privilege(r,'canone_ops.import_corpus_v1_ci(uuid)','EXECUTE') OR has_any_column_privilege(r,'canone_intake_ci.import_receipt','SELECT,INSERT,UPDATE') THEN RAISE EXCEPTION 'B10_IMPORT_EXPOSED %',r; END IF;
+ END LOOP;
+END $b_audit$;
 ROLLBACK;
 SQL
 echo PASS_F1_B1_CORPUS_CONTRACT positives=2 negatives=10
 [[ "$(db "SELECT count(*) FROM pg_namespace WHERE nspname='canone_intake_ci';")" == 0 ]] || { echo FAIL_B2_SCHEMA_RESIDUE;exit 1; }
 [[ "$(db "SELECT count(*) FROM pg_roles WHERE rolname='canone_intake_owner_ci';")" == 0 ]] || { echo FAIL_B2_ROLE_RESIDUE;exit 1; }
 echo PASS_F1_B2_QUARANTINE_ISOLATION
+[[ "$(db "SELECT count(*) FROM canone_editorial.source WHERE key IN ('ci-import-b2-good','ci-import-b7-fail');")" == 0 ]] || { echo FAIL_B10_DOMAIN_RESIDUE;exit 1; }
+echo PASS_F1_B_INTEGRATED_CANDIDATE atomic_import replay conflict rollback quarantine
 # Final evidence batch: timestamps, actual SQL role, account/subtopic boundary.
 pg <<'SQL'
 BEGIN;
