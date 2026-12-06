@@ -1,0 +1,216 @@
+{
+  "schema_version": 1,
+  "project": "auditeduca/canone",
+  "scope": "SYNTHETIC_ONLY",
+  "production": "NO_GO",
+  "modules": [
+    {
+      "id": "simulados",
+      "ordinal": 1,
+      "engine": "exam",
+      "operation": "start",
+      "state": "PILOT_ADAPTER",
+      "publication": "NO_GO"
+    },
+    {
+      "id": "flashcards",
+      "ordinal": 2,
+      "engine": "srs",
+      "operation": null,
+      "state": "HOLD_IMPLEMENTATION",
+      "publication": "NO_GO"
+    },
+    {
+      "id": "mapas-mentais",
+      "ordinal": 3,
+      "engine": "library",
+      "operation": null,
+      "state": "HOLD_IMPLEMENTATION",
+      "publication": "NO_GO"
+    },
+    {
+      "id": "contabilidade-ilustrada",
+      "ordinal": 4,
+      "engine": "accounting",
+      "operation": null,
+      "state": "HOLD_IMPLEMENTATION",
+      "publication": "NO_GO"
+    },
+    {
+      "id": "guia-de-bolso",
+      "ordinal": 5,
+      "engine": "library",
+      "operation": "library",
+      "state": "PILOT_ADAPTER",
+      "publication": "NO_GO"
+    },
+    {
+      "id": "plano-de-estudos",
+      "ordinal": 6,
+      "engine": "progress",
+      "operation": "plan",
+      "state": "PILOT_ADAPTER",
+      "publication": "NO_GO"
+    },
+    {
+      "id": "laboratorio",
+      "ordinal": 7,
+      "engine": "accounting",
+      "operation": null,
+      "state": "HOLD_IMPLEMENTATION",
+      "publication": "NO_GO"
+    },
+    {
+      "id": "calculadoras",
+      "ordinal": 8,
+      "engine": "math",
+      "operation": null,
+      "state": "HOLD_IMPLEMENTATION",
+      "publication": "NO_GO"
+    },
+    {
+      "id": "cpc-visual",
+      "ordinal": 9,
+      "engine": "library",
+      "operation": null,
+      "state": "HOLD_IMPLEMENTATION",
+      "publication": "NO_GO"
+    },
+    {
+      "id": "dre-interativa",
+      "ordinal": 10,
+      "engine": "accounting",
+      "operation": null,
+      "state": "HOLD_IMPLEMENTATION",
+      "publication": "NO_GO"
+    },
+    {
+      "id": "balanco-3d",
+      "ordinal": 11,
+      "engine": "accounting",
+      "operation": null,
+      "state": "HOLD_IMPLEMENTATION",
+      "publication": "NO_GO"
+    },
+    {
+      "id": "diario-e-razao",
+      "ordinal": 12,
+      "engine": "accounting",
+      "operation": null,
+      "state": "HOLD_IMPLEMENTATION",
+      "publication": "NO_GO"
+    },
+    {
+      "id": "auditoria-pratica",
+      "ordinal": 13,
+      "engine": "cases",
+      "operation": null,
+      "state": "HOLD_IMPLEMENTATION",
+      "publication": "NO_GO"
+    },
+    {
+      "id": "pericia",
+      "ordinal": 14,
+      "engine": "cases",
+      "operation": null,
+      "state": "HOLD_IMPLEMENTATION",
+      "publication": "NO_GO"
+    },
+    {
+      "id": "contabilidade-publica",
+      "ordinal": 15,
+      "engine": "cases",
+      "operation": null,
+      "state": "HOLD_IMPLEMENTATION",
+      "publication": "NO_GO"
+    },
+    {
+      "id": "matematica",
+      "ordinal": 16,
+      "engine": "math",
+      "operation": null,
+      "state": "HOLD_IMPLEMENTATION",
+      "publication": "NO_GO"
+    },
+    {
+      "id": "duelo",
+      "ordinal": 17,
+      "engine": "exam",
+      "operation": null,
+      "state": "HOLD_IMPLEMENTATION",
+      "publication": "NO_GO"
+    },
+    {
+      "id": "simulado-adaptativo",
+      "ordinal": 18,
+      "engine": "exam",
+      "operation": null,
+      "state": "HOLD_IMPLEMENTATION",
+      "publication": "NO_GO"
+    },
+    {
+      "id": "reposicao",
+      "ordinal": 19,
+      "engine": "questions",
+      "operation": "catalog",
+      "state": "PILOT_ADAPTER",
+      "publication": "NO_GO"
+    },
+    {
+      "id": "glossario",
+      "ordinal": 20,
+      "engine": "library",
+      "operation": "library",
+      "state": "PILOT_ADAPTER",
+      "publication": "NO_GO"
+    },
+    {
+      "id": "podcast",
+      "ordinal": 21,
+      "engine": "media",
+      "operation": null,
+      "state": "HOLD_IMPLEMENTATION",
+      "publication": "NO_GO"
+    },
+    {
+      "id": "videodulas",
+      "ordinal": 22,
+      "engine": "media",
+      "operation": null,
+      "state": "HOLD_IMPLEMENTATION",
+      "publication": "NO_GO"
+    },
+    {
+      "id": "casos",
+      "ordinal": 23,
+      "engine": "cases",
+      "operation": null,
+      "state": "HOLD_IMPLEMENTATION",
+      "publication": "NO_GO"
+    },
+    {
+      "id": "caderno-erros",
+      "ordinal": 24,
+      "engine": "srs",
+      "operation": "due",
+      "state": "PILOT_ADAPTER",
+      "publication": "NO_GO"
+    },
+    {
+      "id": "dashboard",
+      "ordinal": 25,
+      "engine": "progress",
+      "operation": "progress",
+      "state": "PILOT_ADAPTER",
+      "publication": "NO_GO"
+    },
+    {
+      "id": "offline",
+      "ordinal": 26,
+      "engine": "offline",
+      "operation": null,
+      "state": "HOLD_IMPLEMENTATION",
+      "publication": "NO_GO"
+    }
+  ]
+}

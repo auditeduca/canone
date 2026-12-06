@@ -72,6 +72,7 @@ if [[ "$scope" == offline || "$scope" == all ]]; then
  run F7 f7
  run F8 f8
  run V01_V08 bash tests/canone_vertical_v01_v08.sh
+ run V09_V12 bash tests/canone_vertical_v09_v12.sh
 fi
 if [[ "$scope" == pg17 || "$scope" == all ]]; then
  run F1_PG17 bash tests/f1_master_integrated.sh pg17
