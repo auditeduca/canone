@@ -3,11 +3,11 @@
   "source_inventory": "inventories/s22/CANONE_NS01_CLOSURE_QUEUE.json",
   "evidence_commit": "f46f7503c9e533e060871cdf481d5e3d9cfd8c3f",
   "ci_url": "https://github.com/auditeduca/canone/actions/runs/47598256098",
-  "scope": "Explicit experimental evidence mapping only; not parity, production migration or independent signoff. Unmapped entries can have older evidence.",
+  "scope": "Explicit experimental and structural evidence mapping only; not parity, production migration or independent signoff. Unmapped entries can have older evidence.",
   "counts": {
     "total": 182,
-    "explicit_experimental_links": 31,
-    "without_explicit_link_in_this_overlay": 151,
+    "explicit_experimental_links": 92,
+    "without_explicit_link_in_this_overlay": 90,
     "formally_closed": 0
   },
   "entries": [
@@ -62,7 +62,10 @@
       "name": "learning.grade_answer",
       "source_sha256": "8ec345c4f955462ee521c6db5dac0475614de5bb90fda918e5d432b596987daf",
       "baseline_status": "CONTRACT_SUCCESSOR_REVIEW",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F3_REAL_BROWSER_PG17",
+        "limitations": "Integrated successor workflow evidence only; exact function semantics and privileges require separate reconciliation."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -80,7 +83,10 @@
       "name": "audit.compute_row_hash",
       "source_sha256": "5259383c134e88a015761b102d40ef8b0b6e6f8b9e1c6f70a82d1821bb2bc933",
       "baseline_status": "SAME_NAME_CANDIDATE_PRESENT",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_PG17_AUDIT_CONCURRENCY",
+        "limitations": "Concurrent chain integrity behavior; exact historical parity and independent approval pending."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -89,7 +95,10 @@
       "name": "audit.set_row_hash",
       "source_sha256": "a5387ed6bbfe46361d6c499493dd93bc9322fd6f6f55a01fed70e1157d2163ea",
       "baseline_status": "SAME_NAME_CANDIDATE_PRESENT",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_PG17_AUDIT_CONCURRENCY",
+        "limitations": "Concurrent chain integrity behavior; exact historical parity and independent approval pending."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -107,7 +116,10 @@
       "name": "audit.verify_chain",
       "source_sha256": "a9b077e72fe959787d74a8a039a7e91977ef00b1656775025ea626ec114c1c25",
       "baseline_status": "SAME_NAME_CANDIDATE_PRESENT",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_PG17_AUDIT_CONCURRENCY",
+        "limitations": "Concurrent chain integrity behavior; exact historical parity and independent approval pending."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -239,7 +251,10 @@
       "name": "learning.apply_review_event",
       "source_sha256": "cff14ef2a526c9725044d65cbac39b94fc235dc2d19ebc6705d8bf8b86b524ef",
       "baseline_status": "CONTRACT_SUCCESSOR_REVIEW",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F3_REAL_BROWSER_PG17",
+        "limitations": "Integrated successor workflow evidence only; exact function semantics and privileges require separate reconciliation."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -395,7 +410,10 @@
       "name": "learning.grade_answer",
       "source_sha256": "01019b2757a87e37642cbb1038a5d9a7cb0ef02d0f9dfb0bae298b7edff9a145",
       "baseline_status": "CONTRACT_SUCCESSOR_REVIEW",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F3_REAL_BROWSER_PG17",
+        "limitations": "Integrated successor workflow evidence only; exact function semantics and privileges require separate reconciliation."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -413,7 +431,10 @@
       "name": "learning.start_exam_attempt",
       "source_sha256": "aa29ab290664792a3b84fdabf2c14ca82ee5bbdb0ab1cc6dcde939f50118078c",
       "baseline_status": "CONTRACT_SUCCESSOR_REVIEW",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F3_REAL_BROWSER_PG17",
+        "limitations": "Integrated successor workflow evidence only; exact function semantics and privileges require separate reconciliation."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -422,7 +443,10 @@
       "name": "learning.answer_exam_attempt",
       "source_sha256": "9799cc2002671b37dc8dc652b8b695381f6d231b497a39f06790826e3e9f3bd8",
       "baseline_status": "CONTRACT_SUCCESSOR_REVIEW",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F3_REAL_BROWSER_PG17",
+        "limitations": "Integrated successor workflow evidence only; exact function semantics and privileges require separate reconciliation."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -431,7 +455,10 @@
       "name": "learning.finish_exam_attempt",
       "source_sha256": "a7cfca49bb72c4731a6f2b01d35856bc6d1aad0fc450f910f25de3af9a7b3b83",
       "baseline_status": "CONTRACT_SUCCESSOR_REVIEW",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F3_REAL_BROWSER_PG17",
+        "limitations": "Integrated successor workflow evidence only; exact function semantics and privileges require separate reconciliation."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -440,7 +467,10 @@
       "name": "learning.reveal_exam_key",
       "source_sha256": "7ce5ba9a5256cb69d0782dcd6cb8d59f8e0fdf6edb9b2b98a7cea50eab0de5c7",
       "baseline_status": "CONTRACT_SUCCESSOR_REVIEW",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F3_REAL_BROWSER_PG17",
+        "limitations": "Integrated successor workflow evidence only; exact function semantics and privileges require separate reconciliation."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -599,7 +629,10 @@
       "name": "trg_audit_hash",
       "source_sha256": "9ff18af6ede3afc6ce5dabb25992fa02c33cbdcca2fdcb9f3863bc7d0d3fdde1",
       "baseline_status": "CONTRACT_SUCCESSOR_REVIEW",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_PG17_AUDIT_CONCURRENCY",
+        "limitations": "Concurrent chain integrity behavior; exact historical parity and independent approval pending."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -842,7 +875,10 @@
       "name": "public.v_public_plan",
       "source_sha256": "1b26ffdddf09687b32e2213fd59778886708e7862ddf16f4a1afeb1251d1b8e4",
       "baseline_status": "VIEW_CANDIDATE_PRESENT",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_VIEW_AND_PRIVATE_TABLE_ACL",
+        "limitations": "Invoker/ACL structural evidence only; row semantics and publication authorization not established."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -851,7 +887,10 @@
       "name": "public.v_public_subject",
       "source_sha256": "dc9469e83ac9428540f07872c05ca294aba3ad8bebe31a91cb0d40f58a1a03a6",
       "baseline_status": "VIEW_CANDIDATE_PRESENT",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_VIEW_AND_PRIVATE_TABLE_ACL",
+        "limitations": "Invoker/ACL structural evidence only; row semantics and publication authorization not established."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -860,7 +899,10 @@
       "name": "public.v_public_module",
       "source_sha256": "6b7b7713847aa73af5a1a185d56b42021ac432ec2c4f475575b43d3cd3792162",
       "baseline_status": "VIEW_CANDIDATE_PRESENT",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_VIEW_AND_PRIVATE_TABLE_ACL",
+        "limitations": "Invoker/ACL structural evidence only; row semantics and publication authorization not established."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -869,7 +911,10 @@
       "name": "public.v_public_content",
       "source_sha256": "41b2465f14939dd678902decdf94c83ab32f787bf48e27719c54f6cf09f77ec2",
       "baseline_status": "VIEW_CANDIDATE_PRESENT",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_VIEW_AND_PRIVATE_TABLE_ACL",
+        "limitations": "Invoker/ACL structural evidence only; row semantics and publication authorization not established."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -878,7 +923,10 @@
       "name": "public.v_public_item",
       "source_sha256": "c499fb5c1012bf7dbcfd1ead7b923cb22f0233416b785dc8f59509e0a6559456",
       "baseline_status": "VIEW_CANDIDATE_PRESENT",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_VIEW_AND_PRIVATE_TABLE_ACL",
+        "limitations": "Invoker/ACL structural evidence only; row semantics and publication authorization not established."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -887,7 +935,10 @@
       "name": "subscriber.v_item_options",
       "source_sha256": "3cb7b84765719dd242eb70accf5ade4d432b13a784de833e11a2e5debf9e4f48",
       "baseline_status": "VIEW_CANDIDATE_PRESENT",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_VIEW_AND_PRIVATE_TABLE_ACL",
+        "limitations": "Invoker/ACL structural evidence only; row semantics and publication authorization not established."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -896,7 +947,10 @@
       "name": "subscriber.v_my_progress",
       "source_sha256": "60e3694b53f40a7e6e5bccc13663fe92fbc2effbfae6be80258f265cf3a90118",
       "baseline_status": "VIEW_CANDIDATE_PRESENT",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_VIEW_AND_PRIVATE_TABLE_ACL",
+        "limitations": "Invoker/ACL structural evidence only; row semantics and publication authorization not established."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -917,7 +971,10 @@
       "name": "subscriber.v_my_history",
       "source_sha256": "97c0bd8051cd58635ec82cd0282ed110696bf00badf926ea497f37792fee5c43",
       "baseline_status": "VIEW_CANDIDATE_PRESENT",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_VIEW_AND_PRIVATE_TABLE_ACL",
+        "limitations": "Invoker/ACL structural evidence only; row semantics and publication authorization not established."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -926,7 +983,10 @@
       "name": "subscriber.v_my_state",
       "source_sha256": "d2d856f368a6e525399e1e9203db641fdcbaeee47a1ac5134bc1444ff1a3e207",
       "baseline_status": "VIEW_CANDIDATE_PRESENT",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_VIEW_AND_PRIVATE_TABLE_ACL",
+        "limitations": "Invoker/ACL structural evidence only; row semantics and publication authorization not established."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -935,7 +995,10 @@
       "name": "admin.v_content_health",
       "source_sha256": "0456694c249efb2a7251102c0ee44ba0113c9d8891ba7bcc5f00cf1ba525547b",
       "baseline_status": "VIEW_CANDIDATE_PRESENT",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_VIEW_AND_PRIVATE_TABLE_ACL",
+        "limitations": "Invoker/ACL structural evidence only; row semantics and publication authorization not established."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -956,7 +1019,10 @@
       "name": "admin.v_user_mastery",
       "source_sha256": "681048478c9ad1de07c919558c7482ed3476b0db7fd602299019b4315d76b6d4",
       "baseline_status": "VIEW_CANDIDATE_PRESENT",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_VIEW_AND_PRIVATE_TABLE_ACL",
+        "limitations": "Invoker/ACL structural evidence only; row semantics and publication authorization not established."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -965,7 +1031,10 @@
       "name": "admin.v_audit_recent",
       "source_sha256": "d0186cc2401c8d163634aa191c4607fe338dedf451d87099e170d3dbb9062495",
       "baseline_status": "VIEW_CANDIDATE_PRESENT",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_VIEW_AND_PRIVATE_TABLE_ACL",
+        "limitations": "Invoker/ACL structural evidence only; row semantics and publication authorization not established."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -974,7 +1043,10 @@
       "name": "admin.v_refused_claims",
       "source_sha256": "11fa1c7fcf99f22fd5624db4481c7bd2ada7aa597c0b6dffd3c558096f7d3b06",
       "baseline_status": "VIEW_CANDIDATE_PRESENT",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_VIEW_AND_PRIVATE_TABLE_ACL",
+        "limitations": "Invoker/ACL structural evidence only; row semantics and publication authorization not established."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -983,7 +1055,10 @@
       "name": "admin.v_exam_form_status",
       "source_sha256": "9e41f8466ae4d51478ff2897aae69b1ef3ea091a3b6ff709eb3e8311106a8e6b",
       "baseline_status": "VIEW_CANDIDATE_PRESENT",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_VIEW_AND_PRIVATE_TABLE_ACL",
+        "limitations": "Invoker/ACL structural evidence only; row semantics and publication authorization not established."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -992,7 +1067,10 @@
       "name": "subscriber.v_exam_forms",
       "source_sha256": "e61314e60aa1b3b88022dbee861fea354328ad4aee10fc909aafa7655c1febe6",
       "baseline_status": "VIEW_CANDIDATE_PRESENT",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_VIEW_AND_PRIVATE_TABLE_ACL",
+        "limitations": "Invoker/ACL structural evidence only; row semantics and publication authorization not established."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -1001,7 +1079,10 @@
       "name": "subscriber.v_exam_questions",
       "source_sha256": "8a2e294cda0e273a2ee26a0906933d8989a4e713852159f25bda0253ec5ac218",
       "baseline_status": "VIEW_CANDIDATE_PRESENT",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_VIEW_AND_PRIVATE_TABLE_ACL",
+        "limitations": "Invoker/ACL structural evidence only; row semantics and publication authorization not established."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -1046,7 +1127,10 @@
       "name": "pub_read_content",
       "source_sha256": "a6458415a279866e9efe25a26e3d6813f375e030e26982770ba15545d5cd2d64",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_BATCH_EDITORIAL_NORM_RLS_DENY_DEFAULT",
+        "limitations": "Deny-default evidence, not approved publication or staff access replacement."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -1055,7 +1139,10 @@
       "name": "pub_read_content_version",
       "source_sha256": "a087ff5895f694908d250a53fa2dd81b56c09563ac766d38fca775cdf84380b7",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_BATCH_EDITORIAL_NORM_RLS_DENY_DEFAULT",
+        "limitations": "Deny-default evidence, not approved publication or staff access replacement."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -1064,7 +1151,10 @@
       "name": "pub_read_relation",
       "source_sha256": "76b6460333e90e45449c2ed9f3c4344d7f12471f69c35241376b5e2d85037465",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_BATCH_EDITORIAL_NORM_RLS_DENY_DEFAULT",
+        "limitations": "Deny-default evidence, not approved publication or staff access replacement."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -1073,7 +1163,10 @@
       "name": "pub_read_norm",
       "source_sha256": "b20abf99f8f273c7e1457d45fb42aa2eabcff9081b4bbbc44fe046faa00e89a6",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_BATCH_EDITORIAL_NORM_RLS_DENY_DEFAULT",
+        "limitations": "Deny-default evidence, not approved publication or staff access replacement."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -1082,7 +1175,10 @@
       "name": "pub_read_norm_version",
       "source_sha256": "42f7170cc57f97ad5f8580a7bd3aba932a4abd46481d7a65bee62317de888273",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_BATCH_EDITORIAL_NORM_RLS_DENY_DEFAULT",
+        "limitations": "Deny-default evidence, not approved publication or staff access replacement."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -1091,7 +1187,10 @@
       "name": "pub_read_norm_item",
       "source_sha256": "24792f4077c2026e0d92f822569de5e380d007f1e018200db89bbb97f97d93d4",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_BATCH_EDITORIAL_NORM_RLS_DENY_DEFAULT",
+        "limitations": "Deny-default evidence, not approved publication or staff access replacement."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -1100,7 +1199,10 @@
       "name": "pub_read_source",
       "source_sha256": "20821bc73dd28dbdbac2320a5cf987e9b9416df613728fe3a0f01a36f3b94b52",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_BATCH_EDITORIAL_NORM_RLS_DENY_DEFAULT",
+        "limitations": "Deny-default evidence, not approved publication or staff access replacement."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -1160,7 +1262,10 @@
       "name": "sub_own_request",
       "source_sha256": "0c6ca68ca59f6a6bd092abaa1201fb9bc3cf57ffbc9b3725f615bea59b633204",
       "baseline_status": "NARROWER_OWNER_POLICY_CANDIDATE",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_RLS_TABLE_COVERAGE",
+        "limitations": "RLS forced and candidate policy inventoried; individual owner behavior not established by this marker."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -1169,7 +1274,10 @@
       "name": "sub_insert_request",
       "source_sha256": "5ba453f0e94de161598360b5498b9825a96426308c9813cdefc52ee10577472a",
       "baseline_status": "NARROWER_OWNER_POLICY_CANDIDATE",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_RLS_TABLE_COVERAGE",
+        "limitations": "RLS forced and candidate policy inventoried; individual owner behavior not established by this marker."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -1178,7 +1286,10 @@
       "name": "sub_own_session",
       "source_sha256": "e9608a67799b8769f62e55f1363b09be15f6a53588a89a1b0a3d99ecfa11cc78",
       "baseline_status": "NARROWER_OWNER_POLICY_CANDIDATE",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_RLS_TABLE_COVERAGE",
+        "limitations": "RLS forced and candidate policy inventoried; individual owner behavior not established by this marker."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -1187,7 +1298,10 @@
       "name": "sub_own_event",
       "source_sha256": "ae519edd9c42ca8e8345add75bbb6a025a17e2698c013403f65eab6dcf651b34",
       "baseline_status": "NARROWER_OWNER_POLICY_CANDIDATE",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_RLS_TABLE_COVERAGE",
+        "limitations": "RLS forced and candidate policy inventoried; individual owner behavior not established by this marker."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -1196,7 +1310,10 @@
       "name": "sub_own_state",
       "source_sha256": "7b5d8f4740838215f2f3cef7457a1c2975c18a09c2aa03e667e935b7c757b2d2",
       "baseline_status": "NARROWER_OWNER_POLICY_CANDIDATE",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_RLS_TABLE_COVERAGE",
+        "limitations": "RLS forced and candidate policy inventoried; individual owner behavior not established by this marker."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -1205,7 +1322,10 @@
       "name": "sub_own_mastery",
       "source_sha256": "fb753241380cede66a118322e9b2d6e4e9ed0178c89e75c3395d2a6d46595ac9",
       "baseline_status": "NARROWER_OWNER_POLICY_CANDIDATE",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_RLS_TABLE_COVERAGE",
+        "limitations": "RLS forced and candidate policy inventoried; individual owner behavior not established by this marker."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -1214,7 +1334,10 @@
       "name": "sub_own_favorite",
       "source_sha256": "7f329e954d9c4e2da7366c165590a40158d85e775804fc2464f32cfb205c3786",
       "baseline_status": "NARROWER_OWNER_POLICY_CANDIDATE",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_RLS_TABLE_COVERAGE",
+        "limitations": "RLS forced and candidate policy inventoried; individual owner behavior not established by this marker."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -1235,7 +1358,10 @@
       "name": "sub_own_offline",
       "source_sha256": "6497d9dc7d525d6413589d32d029f090f74580d0799799257d42630eeddecb38",
       "baseline_status": "NARROWER_OWNER_POLICY_CANDIDATE",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_RLS_TABLE_COVERAGE",
+        "limitations": "RLS forced and candidate policy inventoried; individual owner behavior not established by this marker."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -1244,7 +1370,10 @@
       "name": "sub_own_plan",
       "source_sha256": "6638facc27ad657e645e94fc668a6840a123f71257f3ab0fc679e4463837ea81",
       "baseline_status": "NARROWER_OWNER_POLICY_CANDIDATE",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_RLS_TABLE_COVERAGE",
+        "limitations": "RLS forced and candidate policy inventoried; individual owner behavior not established by this marker."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -1307,7 +1436,10 @@
       "name": "staff_read_content",
       "source_sha256": "21611c523f441d7b0fd7194e67d655bc05db8e612633bdfccc0a701ab6c95f2d",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_BATCH_EDITORIAL_NORM_RLS_DENY_DEFAULT",
+        "limitations": "Deny-default evidence, not approved publication or staff access replacement."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -1316,7 +1448,10 @@
       "name": "staff_write_content",
       "source_sha256": "a391529c797ffa16cfffb8f0fd1bc828dc0f30c9b20ee5f1c8661fe1e3a32300",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_BATCH_EDITORIAL_NORM_RLS_DENY_DEFAULT",
+        "limitations": "Deny-default evidence, not approved publication or staff access replacement."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -1325,7 +1460,10 @@
       "name": "staff_read_version",
       "source_sha256": "5402be6738896b968cabe3143dee2ca22381dd39aaabf29dfbf4e7a4cad1db08",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_BATCH_EDITORIAL_NORM_RLS_DENY_DEFAULT",
+        "limitations": "Deny-default evidence, not approved publication or staff access replacement."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -1334,7 +1472,10 @@
       "name": "staff_write_version",
       "source_sha256": "d0c2d46155fbadcaf262ba8cd9f465e5488ce267ff6594c61d5f81c2b0733de4",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_BATCH_EDITORIAL_NORM_RLS_DENY_DEFAULT",
+        "limitations": "Deny-default evidence, not approved publication or staff access replacement."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -1343,7 +1484,10 @@
       "name": "staff_read_verification",
       "source_sha256": "a33ca5cebabf6de31b029781dbb3c23d669f33f33750892a7969bb25ca9d486d",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_BATCH_EDITORIAL_NORM_RLS_DENY_DEFAULT",
+        "limitations": "Deny-default evidence, not approved publication or staff access replacement."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -1352,7 +1496,10 @@
       "name": "staff_write_verification",
       "source_sha256": "38bc26c8ff0e16f4ee86c265d4c9c298e7cff778858a09262472662cc6391cd7",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_BATCH_EDITORIAL_NORM_RLS_DENY_DEFAULT",
+        "limitations": "Deny-default evidence, not approved publication or staff access replacement."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -1586,7 +1733,10 @@
       "name": "staff_read_answer_key",
       "source_sha256": "1de8d893376adc75b5c46aff71a18d59007e2d93cc0c9bde5cbd4551f68e197c",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_COMBINED_F3_F4_F5_G_SECURITY_RECOVERY",
+        "limitations": "Historical browser access intentionally denied; replacement staff gateway not yet validated."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -1595,7 +1745,10 @@
       "name": "staff_write_answer_key",
       "source_sha256": "7ac131cc39e4945332eb289cf4b9d08bef06fcd310b699e0fb4633d8a3b4e232",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_COMBINED_F3_F4_F5_G_SECURITY_RECOVERY",
+        "limitations": "Historical browser access intentionally denied; replacement staff gateway not yet validated."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -1604,7 +1757,10 @@
       "name": "staff_read_answer_key_entry",
       "source_sha256": "6fe476a56c41bd27fd1bfc5b5daca6de1ebfe75da236fdb55c74694934ef9b2d",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_COMBINED_F3_F4_F5_G_SECURITY_RECOVERY",
+        "limitations": "Historical browser access intentionally denied; replacement staff gateway not yet validated."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -1613,7 +1769,10 @@
       "name": "staff_write_answer_key_entry",
       "source_sha256": "e570660d05f2b54d7305702f43bfff41fc7d82942ef61458df714f8f8aeb9967",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_COMBINED_F3_F4_F5_G_SECURITY_RECOVERY",
+        "limitations": "Historical browser access intentionally denied; replacement staff gateway not yet validated."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -1676,7 +1835,10 @@
       "name": "admin_read_answer_key",
       "source_sha256": "3183b059738be03971f8420fbfa38435698af4c7d30b6cadf1d0a7074c098378",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_COMBINED_F3_F4_F5_G_SECURITY_RECOVERY",
+        "limitations": "Historical browser access intentionally denied; replacement staff gateway not yet validated."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -1685,7 +1847,10 @@
       "name": "admin_write_answer_key",
       "source_sha256": "84fbc0327569105c851f6139848babaa957ac97aeaf91a9de1e8237172fe6a09",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_COMBINED_F3_F4_F5_G_SECURITY_RECOVERY",
+        "limitations": "Historical browser access intentionally denied; replacement staff gateway not yet validated."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -1694,7 +1859,10 @@
       "name": "admin_read_answer_key_entry",
       "source_sha256": "2b2dfd121cb7a4450292ecbe13b576ea55857bb39e08ebd90aac8e78da8634e8",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_COMBINED_F3_F4_F5_G_SECURITY_RECOVERY",
+        "limitations": "Historical browser access intentionally denied; replacement staff gateway not yet validated."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -1703,7 +1871,10 @@
       "name": "admin_write_answer_key_entry",
       "source_sha256": "842bee5486fc89e91a897f6d037831529472a55ef7bce4c8272f077dab6ef0eb",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_COMBINED_F3_F4_F5_G_SECURITY_RECOVERY",
+        "limitations": "Historical browser access intentionally denied; replacement staff gateway not yet validated."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -1712,7 +1883,10 @@
       "name": "sub_own_attempt",
       "source_sha256": "6c1ceaae8d79aa1d3445b50146cbf7c9dd9fbc7cb156f651f42f1aa7d92e611d",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_COMBINED_F3_F4_F5_G_SECURITY_RECOVERY",
+        "limitations": "Direct access denied; private successor semantic review pending."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -1721,7 +1895,10 @@
       "name": "sub_own_attempt_answer",
       "source_sha256": "10c2d38f0d3953c56c1a1ed14cc01c4e5ea888edccf1d044f6e6668ccbba26ce",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_COMBINED_F3_F4_F5_G_SECURITY_RECOVERY",
+        "limitations": "Direct access denied; private successor semantic review pending."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -1730,7 +1907,10 @@
       "name": "staff_read_item_option",
       "source_sha256": "87e751ba1a19faf846518a5763615d9d4149944c70dfa94746c3b6fc420b0d32",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_COMBINED_F3_F4_F5_G_SECURITY_RECOVERY",
+        "limitations": "Direct access denied; private successor semantic review pending."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     },
     {
@@ -1739,7 +1919,10 @@
       "name": "admin_read_item_option",
       "source_sha256": "ff17de49931c9b8a7eae3d5adf6d65a06c1eb4af9764fa2084650b9f7c86a54f",
       "baseline_status": "SECURITY_REVIEW_REQUIRED",
-      "experimental_evidence": null,
+      "experimental_evidence": {
+        "marker": "PASS_F1_COMBINED_F3_F4_F5_G_SECURITY_RECOVERY",
+        "limitations": "Direct access denied; private successor semantic review pending."
+      },
       "closure_state": "OPEN_EVIDENCE_REQUIRED"
     }
   ]
