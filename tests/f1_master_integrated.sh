@@ -15,7 +15,7 @@ run_stage(){
  local name="$1" script="$2" marker="$3" code=0 started=$SECONDS
  bash "$script" >"$tmp/$name.log" 2>&1 || code=$?
  cat "$tmp/$name.log"
- if [[ "$code" == 0 ]] && ! grep -Fxq "$marker" "$tmp/$name.log"; then code=1;fi
+ if [[ "$code" == 0 ]] && [[ "$(grep -Fxc "$marker" "$tmp/$name.log" || true)" != 1 ]]; then code=1;fi
  printf '%s\t%s\t%s\n' "$name" "$code" "$((SECONDS-started))" >>"$tmp/status"
  return "$code"
 }
